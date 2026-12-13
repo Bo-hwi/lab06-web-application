@@ -87,6 +87,40 @@ None observed.
 3. **Root cause**: Express 5 forwards rejected promises to the error middleware, but it does not know what a `ZodError` means; any unknown error becomes 500. The slide relies on Express 5's async support and forgets that "caught" is not the same as "classified". A client-input error reported as 500 also hides real server faults in monitoring.
 4. **Verified manual fix**: `errorHandler.ts` maps `ZodError` to 400 with the issue paths. After `git restore apps/api/src/middleware/errorHandler.ts`: `Tests  17 passed (17)` and `git status --short` empty. Commit: `b0a18b4`.
 
+#### A1-3 — Slide 30 puts `key` inside the card instead of at the list (2026-12-13)
+
+1. **Prompt issued**: slide 30 sample `EvidencePostCard.tsx`, treated as AI output per slide 29.
+2. **Faulty AI output**:
+   ```tsx
+   <article className="evidence-card" key={post._id}>
+   ```
+   Reproduced at commit `4963375` by rendering the list without a key at the `.map()` call site (the slide's pattern), in `PostStream.tsx`:
+   ```tsx
+   {posts.map((post) => (
+     <li>
+   ```
+   ```
+   AssertionError: expected "error" to not be called at all, but actually been called 1 times
+   Tests  2 failed | 12 passed (14)
+   ```
+   (the second failure in that run is A1-4, reproduced at the same time).
+3. **Root cause**: React reads `key` only on the elements of the array being rendered. A `key` on an element inside a child component's own output is ignored, so the list still has no keys and React warns about it. The slide treats `key` as a prop of the card rather than of the list item.
+4. **Verified manual fix**: `key={post._id}` sits on the `<li>` returned by `.map()` in `PostStream.tsx`. The test spies on `console.error` and asserts it is never called. After `git restore`: `Tests  14 passed (14)`. Commit: `4963375`.
+
+#### A1-4 — Slides 4/7 re-subscribe to auth on every keystroke (2026-12-13)
+
+1. **Prompt issued**: slide 4 and slide 7 describe the legacy `useEffect([user, username])` auth hook and ask for it to be fixed.
+2. **Faulty AI output**: the legacy pattern, an auth listener whose dependency list includes a form field:
+   ```tsx
+   useEffect(() => authClient.subscribe(() => {}), [authClient, displayName]);
+   ```
+   Reproduced at commit `4963375` by adding it to `SignInDialog.tsx`, then typing a 10-character name in the test:
+   ```
+   AssertionError: expected "vi.fn()" to be called 1 times, but got 12 times
+   ```
+3. **Root cause**: every keystroke changes `displayName`, so React runs the effect cleanup and the effect again, tearing down and recreating the listener (1 from the app, 1 on mount, 10 from keystrokes). With Firebase this is one `onAuthStateChanged` registration per key.
+4. **Verified manual fix**: a single `useAuth(client)` hook with `[client]` as its only dependency; form state lives in the dialog and never reaches the hook. The test counts subscriptions and active listeners. After `git restore`: `Tests  14 passed (14)`. Commit: `4963375`.
+
 ### (B) Observed AI failures in this session
 
 #### B1-1 — Wrong expected output for `git check-ignore -v` (2026-12-13)
@@ -125,6 +159,43 @@ None observed.
 3. **Root cause**: `-Path apps, .` searches `apps` twice (once directly, once inside `.`), and `Select-Object FullName` renders a table column that PowerShell truncates to the console width. The follow-up command also missed the file, which was later found nested several folders deep (`apps\api\apps\api\apps\api\src\types\express.d.ts`), beyond `-Depth 5`.
 4. **Verified manual fix**: misplaced files were found by listing the stray folder directly (`Get-ChildItem apps/api/apps -Recurse -File`) and removed; the correct file was written with a PowerShell here-string. `npm run typecheck` then passed. No code change; process fix only.
 
+#### B1-4 — PowerShell string with `$f:` parsed as a drive variable (2026-12-13)
+
+1. **Prompt issued**: "List the variable names in the Lab 5 `.env` files without printing their values."
+2. **Faulty AI output**: `... else { "-- $f: khong co" } }`
+   ```
+   Variable reference is not valid. ':' was not followed by a valid variable name character. Consider using ${} to delimit the name.
+   ```
+3. **Root cause**: inside a double-quoted PowerShell string, `$name:` is read as a scoped variable (like `$env:PATH`). The assistant wrote Bash-style interpolation.
+4. **Verified manual fix**: `"-- ${f} - khong co"`; the corrected command listed the variable names. No code change.
+
+#### B1-5 — Wrong DevTools Network filter syntax (2026-12-13)
+
+1. **Prompt issued**: "Show the upload requests in DevTools Network."
+2. **Faulty AI output**: "Network → Filter: `cloudinary|v2`". Result: `0 / 50 requests`.
+3. **Root cause**: Chrome's Network filter treats input as plain text unless it is wrapped in slashes; `cloudinary|v2` matched nothing. The regex form is `/cloudinary|v2/`.
+4. **Verified manual fix**: filter `/cloudinary|v2/` showed `sign` 200, `upload` 200, `posts` 201 (`screenshots/network-direct-upload.png`).
+
+#### B1-6 — Test relied on `URL.createObjectURL` in jsdom (2026-12-13)
+
+1. **Prompt issued**: "Write tests for the upload form with a fake XMLHttpRequest."
+2. **Faulty AI output**: the first version of `EvidenceUploadForm.test.tsx` rendered the form without stubbing object URLs. In the assistant's own run:
+   ```
+   TypeError: Vitest cannot read the bytes of a jsdom Blob. This is a Vitest bug, please report it with your jsdom version.
+    ❯ URL.createObjectURL
+    ❯ createPreviewUrl src/components/EvidenceUploadForm.tsx:18:58
+   Tests  3 failed | 31 passed (34)
+   ```
+3. **Root cause**: the assistant assumed `URL.createObjectURL` works on jsdom `File` objects under Vitest. It does not, and the component did not guard against the throw.
+4. **Verified manual fix**: the test stubs `URL.createObjectURL`/`revokeObjectURL`, and `createPreviewUrl` catches errors and returns `null` (a preview must never block an upload). Caught before delivery; `Tests  34 passed (34)` on the student's machine. Commit: `560b538`.
+
+#### B1-7 — Wrong expected counts in verification steps (2026-12-13)
+
+1. **Prompt issued**: "Tell me what output to expect."
+2. **Faulty AI output**: "the list has exactly 17 files" (actual 16 files in `apps/web/src`), and "16 staged lines" (actual 17 for commit `a3100bc`).
+3. **Root cause**: counts were stated from memory instead of being computed from the file list.
+4. **Verified manual fix**: counts were rechecked against the real listing; the build hashes (`index-2iTMI-97.js`) matched between the assistant's and the student's builds, confirming identical code. No code change.
+
 ### (C) Anticipated risks, not observed
 
 #### C1-1 — Mongoose 8 cannot reach a fully patched MongoDB driver (2026-12-13)
@@ -147,6 +218,22 @@ None observed.
 
 - **Risk**: the `size` sent to `/media/sign` is client-declared; Cloudinary's signed parameters used here do not bind the byte size, so a client could upload a larger file with a valid signature.
 - **Mitigation**: the signature is bound to the caller's folder (`evidence-feed/<uid>`) and one allowed format; `POST /api/v2/posts` only accepts URLs on our Cloudinary account inside the caller's own folder (tested). Remaining gap: an upload size cap would need a Cloudinary upload preset or account-level limit; documented, not implemented.
+
+#### C1-5 — Cloudinary dynamic folders discourage the `folder` parameter (2026-12-13)
+
+- **Risk**: the student's new Cloudinary account uses "Dynamic folders". Cloudinary's docs say the `folder` upload parameter should not be used in that mode; if it stopped affecting the public ID, URLs would lose `evidence-feed/<uid>/` and the API's ownership check would reject every post.
+- **Evidence**: a real signed upload produced a URL that passed the ownership check (`posts` 201).
+- **Mitigation**: documented as decision C9. Migration path: sign `asset_folder` and `public_id_prefix` instead of `folder`.
+
+#### C1-6 — Slide 23 `useState(initialPosts)` (2026-12-13)
+
+- **Risk**: state seeded from a prop ignores posts that arrive after the first render, leaving the feed empty.
+- **Mitigation**: reducer with `FEED_LOADED`; regression test "shows posts that arrive after the first render". The slide hook itself was not run, so this stays in (C).
+
+#### C1-7 — Slide 24 sends `Bearer undefined` when signed out (2026-12-13)
+
+- **Risk**: `auth.currentUser?.getIdToken()` returns `undefined`, which becomes the header `Bearer undefined`.
+- **Mitigation**: the client never sends a request without a token (`getIdToken()` returns `null`, the form shows "Sign in"), and the API guard rejects the literal `undefined` with 401 (tested). The slide component itself was not run.
 
 ---
 

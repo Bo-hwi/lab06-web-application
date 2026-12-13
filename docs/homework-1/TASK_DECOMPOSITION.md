@@ -22,6 +22,9 @@ every evidence post in seeds and demos is labelled **SAMPLE** in the UI.
 | C6 | Slide 23 `useState(initialPosts)` ignores posts loaded later | Reducer-based feed state seeded by an explicit `FEED_LOADED` action | Initial state is read only on first render |
 | C7 | Slide 30 puts `key={post._id}` on the `<article>` inside the card | Key is set at the `.map()` call site | React only reads `key` where the list is built |
 | C8 | Slide 30 `verified` is local `useState` | Persist via `POST /api/v2/posts/:id/verify` (`verifiedBy: string[]`) | Local state is lost on reload |
+| C9 | New Cloudinary accounts use dynamic folders, where the `folder` upload parameter is discouraged | Keep `folder` for now | Cloudinary still applies it to the public ID, so URLs contain `evidence-feed/<uid>/` and the ownership check works (verified by a real upload). Migration path: `asset_folder` + `public_id_prefix` |
+| C10 | Optimistic UI: React 19 `useOptimistic` vs an explicit reducer | Reducer actions `OPTIMISTIC_ADDED` / `OPTIMISTIC_CONFIRMED` / `OPTIMISTIC_FAILED` | Realtime events must dedupe against pending posts by `clientRequestId`; explicit actions make both arrival orders testable |
+| C11 | No working MongoDB Atlas connection (Lab 5 TLS issue) | Local demo uses `mongodb-memory-server` via `npm run dev:memory -w apps/api` | Data is not persisted; production keeps `MONGODB_URI` |
 
 ## 3. Requirements and acceptance criteria
 
@@ -47,25 +50,27 @@ every evidence post in seeds and demos is labelled **SAMPLE** in the UI.
 
 | ID | Task | Depends on | Status | Evidence |
 |----|------|------------|--------|----------|
-| T0 | Plan, `.env.example`, ignore proof | — | in progress | this file, VERIFICATION |
-| T1 | Posts API with Firebase token guard and error handler | T0 | todo | |
-| T2 | Cloudinary signing endpoint and hardened avatar upload | T1 | todo | |
-| T3 | React 19 feed shell with accessible actions | T0 | todo | |
-| T4 | Signed direct upload with progress and optimistic post | T2, T3 | todo | |
-| T5 | Pusher delta sync with dedupe and teardown | T1, T3 | todo | |
-| T6 | Verification record and audit | T1–T5 | todo | |
+| T0 | Plan, `.env.example`, ignore proof | — | done | `777953c`, VERIFICATION |
+| T1 | Posts API with Firebase token guard and error handler | T0 | done | `b0a18b4`, 17 API tests |
+| T2 | Cloudinary signing endpoint and hardened avatar upload | T1 | done | `a3100bc`, 39 API tests |
+| T3 | React 19 feed shell with accessible actions | T0 | done | `4963375`, 14 web tests |
+| T4 | Signed direct upload with progress and optimistic post | T2, T3 | done | `560b538`, 34 web tests, Network screenshot |
+| T5 | Pusher delta sync with dedupe and teardown | T1, T3 | done | `f36096b`, 42 API + 44 web tests |
+| T6 | Local demo with in-memory MongoDB | T5 | done | `6da1804` |
+| T7 | Verification record and audit | T1–T6 | done | this commit |
 
 ## 5. Commit record
 
 | # | Commit message | Hash |
 |---|----------------|------|
-| 1 | `docs: plan homework 1 media social platform` | |
-| 2 | `feat: typed express 5 posts api with firebase token guard` | |
-| 3 | `feat: cloudinary signing endpoint and hardened avatar upload` | |
-| 4 | `feat: react 19 typed social feed shell with accessible actions` | |
-| 5 | `feat: signed direct upload with progress and optimistic post` | |
-| 6 | `feat: pusher delta feed sync with dedupe and teardown` | |
-| 7 | `docs: record homework 1 verification and ai failure audit` | |
+| 1 | `docs: plan homework 1 media social platform` | `777953c` |
+| 2 | `feat: typed express 5 posts api with firebase token guard` | `b0a18b4` |
+| 3 | `feat: cloudinary signing endpoint and hardened avatar upload` | `a3100bc` |
+| 4 | `feat: react 19 typed social feed shell with accessible actions` | `4963375` |
+| 5 | `feat: signed direct upload with progress and optimistic post` | `560b538` |
+| 6 | `feat: pusher delta feed sync with dedupe and teardown` | `f36096b` |
+| 7 | `chore: in-memory mongodb dev server for local demo` | `6da1804` |
+| 8 | `docs: record homework 1 verification and ai failure audit` | this commit |
 
 ## 6. Completion criteria
 
