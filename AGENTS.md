@@ -14,7 +14,7 @@ Closest `AGENTS.md` to the edited file wins; this root file applies everywhere e
 | Auth | Firebase modular SDK (client) + `firebase-admin` modular (server) |
 | Media | Cloudinary signed direct upload (binary never passes through the API) |
 | Realtime | Pusher delta events, deduplicated by `_id` and `clientRequestId` |
-| Agents | `@modelcontextprotocol/server` v2, AI SDK `ToolLoopAgent` |
+| Agents | `@modelcontextprotocol/server` v2, AI SDK 7 `ToolLoopAgent`, `@ai-sdk/google` (model from `QA_AGENT_MODEL`) |
 | Tests | Vitest, supertest, mongodb-memory-server, Playwright |
 
 TypeScript is pinned to `~6.0.x` because `typescript-eslint` requires `<6.1.0`. Do not upgrade it to 7.x.
@@ -59,6 +59,32 @@ npm run build -w apps/web
 
 Check the installed type definitions in `node_modules/<pkg>/**/*.d.ts`.
 Lab slides contain outdated APIs; the installed types are the source of truth.
+
+## MCP audit server (`packages/mcp-audit-server`)
+
+Custom MCP server (`@modelcontextprotocol/server` v2, stdio transport) for agents working on this repo.
+
+| Tool | Permission | What it does |
+|------|-----------|--------------|
+| `scan_env_secrets` | read-only (`readOnlyHint: true`) | Regex scan for Firebase keys, private keys, MongoDB credentials, hardcoded secrets, Heroku URLs; flags `.env` files git does not ignore. Values are masked. |
+| `audit_wcag_buttons` | read-only | Static scan of `.tsx` files for clickable `<div>` without `role` + `tabIndex`. |
+| `audit_wcag_route` | read-only | Opens a **localhost-only** URL in headless Chromium; returns axe-core WCAG 2.2 AA violations and the ARIA snapshot. |
+| `propose_a11y_patch` | **mutating** (`readOnlyHint: false`) | Writes a unified diff to `.agent-patches/` that turns clickable `<div>` into `<button>`. Never edits source. Only files under `apps/web/src`. |
+
+Rules:
+
+- The QA agent (`src/agent/qaAgent.ts`) uses `stopWhen: isStepCount(15)` and `toolApproval: { propose_a11y_patch: 'user-approval' }`. Do not remove either.
+- Patches are applied by a human: `git apply --check <patch>` then `git apply <patch>`. `.agent-patches/` is gitignored.
+- stdout is reserved for JSON-RPC frames. Use `console.error` for all logs in the server.
+- Expected tool failures return `isError: true` with a message; never `process.exit` from a tool.
+
+Run:
+
+```powershell
+npm test -w packages/mcp-audit-server
+npm run dev -w packages/mcp-audit-server          # stdio server for an MCP host
+npm run agent -w packages/mcp-audit-server        # needs GOOGLE_GENERATIVE_AI_API_KEY
+```
 
 ## Commit and PR rules
 
