@@ -7,12 +7,15 @@ import { createAvatarRouter } from './routes/avatar.js';
 import type { UploadAvatar } from './routes/avatar.js';
 import { createMediaRouter } from './routes/media.js';
 import type { CloudinaryConfig } from './routes/media.js';
+import { noopPublisher } from './realtime.js';
+import type { PublishPost } from './realtime.js';
 import { createPostsRouter } from './routes/posts.js';
 
 export interface AppDeps {
   verifyIdToken: VerifyIdToken;
   cloudinary: CloudinaryConfig;
   uploadAvatar: UploadAvatar;
+  publishPost?: PublishPost;
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -25,7 +28,13 @@ export function createApp(deps: AppDeps): Express {
     res.json({ status: 'ok' });
   });
 
-  app.use('/api/v2/posts', createPostsRouter(requireAuth, { cloudName: deps.cloudinary.cloudName }));
+  app.use(
+    '/api/v2/posts',
+    createPostsRouter(requireAuth, {
+      cloudName: deps.cloudinary.cloudName,
+      publishPost: deps.publishPost ?? noopPublisher,
+    }),
+  );
   app.use('/api/v2/media', createMediaRouter(requireAuth, deps.cloudinary));
   app.use('/api/v2/users', createAvatarRouter(requireAuth, deps.uploadAvatar));
 

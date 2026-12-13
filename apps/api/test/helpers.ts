@@ -1,5 +1,6 @@
 import { createApp } from '../src/app.js';
 import type { AuthUser } from '../src/middleware/verifyFirebaseToken.js';
+import type { PublishPost } from '../src/realtime.js';
 import type { UploadAvatar } from '../src/routes/avatar.js';
 
 /** Fake Firebase verifier: only tokens listed here are valid. */
@@ -15,7 +16,10 @@ export const TEST_CLOUDINARY = {
   apiSecret: 'test-api-secret',
 };
 
-export function createTestApp(uploadAvatar: UploadAvatar = async (uid) => `https://example.test/avatars/${uid}.png`) {
+export function createTestApp(
+  uploadAvatar: UploadAvatar = async (uid) => `https://example.test/avatars/${uid}.png`,
+  publishPost?: PublishPost,
+) {
   return createApp({
     verifyIdToken: async (token) => {
       const user = TEST_USERS[token];
@@ -24,6 +28,7 @@ export function createTestApp(uploadAvatar: UploadAvatar = async (uid) => `https
     },
     cloudinary: TEST_CLOUDINARY,
     uploadAvatar,
+    ...(publishPost ? { publishPost } : {}),
   });
 }
 

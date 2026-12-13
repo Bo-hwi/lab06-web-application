@@ -7,16 +7,20 @@ import { StoriesStrip } from './components/StoriesStrip';
 import { stories } from './data/stories';
 import { useAuth } from './hooks/useAuth';
 import { useFeed } from './hooks/useFeed';
+import { usePusherDelta } from './hooks/usePusherDelta';
 import type { AuthClient } from './lib/authClient';
+import type { PusherClientConfig } from './lib/env';
 import type { Post } from './types/post';
 
 export interface AppProps {
   authClient: AuthClient;
+  realtime?: PusherClientConfig | null;
 }
 
-export function App({ authClient }: AppProps) {
+export function App({ authClient, realtime = null }: AppProps) {
   const auth = useAuth(authClient);
   const [feed, dispatch] = useFeed();
+  usePusherDelta(dispatch, realtime);
   const [pendingVerifyId, setPendingVerifyId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
 

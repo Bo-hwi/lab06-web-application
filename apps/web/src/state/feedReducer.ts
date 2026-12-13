@@ -19,6 +19,7 @@ export type FeedAction =
   | { type: 'FEED_LOADED'; posts: Post[] }
   | { type: 'FEED_FAILED'; error: string }
   | { type: 'POST_UPDATED'; post: Post }
+  | { type: 'POST_RECEIVED'; post: Post }
   | { type: 'OPTIMISTIC_ADDED'; pending: PendingPost }
   | { type: 'OPTIMISTIC_CONFIRMED'; clientRequestId: string; post: Post }
   | { type: 'OPTIMISTIC_FAILED'; clientRequestId: string };
@@ -40,6 +41,17 @@ export function feedReducer(state: FeedState, action: FeedAction): FeedState {
         ...state,
         posts: state.posts.map((post) => (post._id === action.post._id ? action.post : post)),
       };
+    case 'POST_RECEIVED': {
+      // Realtime delta: ignore duplicates by _id, and replace our own pending card by clientRequestId.
+      if (state.posts.some((post) => post._id === action.post._id)) {
+        return { ...state, pending: withoutPending(state, action.post.clientRequestId) };
+      }
+      return {
+        ...state,
+        pending: withoutPending(state, action.post.clientRequestId),
+        posts: [action.post, ...state.posts],
+      };
+    }
     case 'OPTIMISTIC_ADDED':
       return { ...state, pending: [action.pending, ...withoutPending(state, action.pending.clientRequestId)] };
     case 'OPTIMISTIC_CONFIRMED': {

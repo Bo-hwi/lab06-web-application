@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { HttpError } from '../middleware/httpError.js';
 import { PostModel, toPostDto } from '../models/Post.js';
 import type { PostRecord } from '../models/Post.js';
+import type { PublishPost } from '../realtime.js';
 
 export const CreatePostSchema = z.object({
   caption: z.string().trim().min(1).max(500),
@@ -16,6 +17,7 @@ const FEED_LIMIT = 20;
 
 export interface PostsRouterOptions {
   cloudName: string;
+  publishPost: PublishPost;
 }
 
 /** Only accept media that was uploaded to our Cloudinary account, inside the caller's own folder. */
@@ -62,7 +64,12 @@ export function createPostsRouter(requireAuth: RequestHandler, options: PostsRou
         authorUid: user.uid,
         username: user.name ?? user.email ?? user.uid,
       });
-      res.status(201).json(toPostDto(created.toObject<PostRecord>()));
+      const dto = toPostDto(created.toObject<PostRecord>());
+      res.status(201).json(dto);
+      // Broadcast only after MongoDB accepted the write. A realtime failure must not fail the request.
+      options.publishPost(dto).catch((err: unknown) => {
+        console.error('[api] realtime publish failed', err);
+      });
     } catch (err) {
       // Two identical requests raced past findOne; the unique index decides the winner.
       if (!isDuplicateKeyError(err)) throw err;

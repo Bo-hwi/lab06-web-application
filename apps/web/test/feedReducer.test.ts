@@ -53,4 +53,34 @@ describe('feedReducer optimistic flow', () => {
     expect(next.pending).toEqual([pending]);
     expect(next.posts).toEqual(loaded);
   });
+
+  it('a realtime post replaces our own pending card by clientRequestId', () => {
+    const saved = makePost({ clientRequestId: 'req-1' });
+    const next = feedReducer(readyState({ pending: [pending] }), { type: 'POST_RECEIVED', post: saved });
+    expect(next.pending).toEqual([]);
+    expect(next.posts).toEqual([saved]);
+  });
+
+  it('realtime first, HTTP confirm second: the post appears exactly once', () => {
+    const saved = makePost({ clientRequestId: 'req-1' });
+    const afterRealtime = feedReducer(readyState({ pending: [pending] }), { type: 'POST_RECEIVED', post: saved });
+    const afterConfirm = feedReducer(afterRealtime, {
+      type: 'OPTIMISTIC_CONFIRMED',
+      clientRequestId: 'req-1',
+      post: saved,
+    });
+    expect(afterConfirm.posts).toHaveLength(1);
+    expect(afterConfirm.pending).toEqual([]);
+  });
+
+  it('HTTP confirm first, realtime second: the post appears exactly once', () => {
+    const saved = makePost({ clientRequestId: 'req-1' });
+    const afterConfirm = feedReducer(readyState({ pending: [pending] }), {
+      type: 'OPTIMISTIC_CONFIRMED',
+      clientRequestId: 'req-1',
+      post: saved,
+    });
+    const afterRealtime = feedReducer(afterConfirm, { type: 'POST_RECEIVED', post: saved });
+    expect(afterRealtime.posts).toHaveLength(1);
+  });
 });

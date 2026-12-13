@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 
 const EnvSchema = z.object({
   VITE_API_BASE_URL: z.string().default(''),
@@ -6,6 +6,8 @@ const EnvSchema = z.object({
   VITE_FIREBASE_AUTH_DOMAIN: z.string().optional(),
   VITE_FIREBASE_PROJECT_ID: z.string().optional(),
   VITE_FIREBASE_APP_ID: z.string().optional(),
+  VITE_PUSHER_KEY: z.string().optional(),
+  VITE_PUSHER_CLUSTER: z.string().optional(),
 });
 
 const env = EnvSchema.parse(import.meta.env);
@@ -32,4 +34,15 @@ export function readFirebaseConfig(): FirebaseWebConfig | null {
     projectId: VITE_FIREBASE_PROJECT_ID,
     appId: VITE_FIREBASE_APP_ID,
   };
+}
+
+export interface PusherClientConfig {
+  key: string;
+  cluster: string;
+}
+
+/** Returns null when Pusher is not configured; the feed then works without live updates. */
+export function readPusherConfig(): PusherClientConfig | null {
+  if (!env.VITE_PUSHER_KEY || !env.VITE_PUSHER_CLUSTER) return null;
+  return { key: env.VITE_PUSHER_KEY, cluster: env.VITE_PUSHER_CLUSTER };
 }

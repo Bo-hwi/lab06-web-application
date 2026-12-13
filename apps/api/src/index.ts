@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { createCloudinaryAvatarUploader } from './cloudinaryAvatar.js';
 import { createFirebaseVerifier } from './firebase.js';
+import { createPusherPublisher, noopPublisher } from './realtime.js';
 import type { CloudinaryConfig } from './routes/media.js';
 
 function requireEnv(name: string): string {
@@ -19,6 +20,16 @@ const cloudinaryConfig: CloudinaryConfig = {
   apiSecret: requireEnv('CLOUDINARY_API_SECRET'),
 };
 
+const pusherAppId = process.env['PUSHER_APP_ID'];
+const pusherKey = process.env['PUSHER_KEY'];
+const pusherSecret = process.env['PUSHER_SECRET'];
+const pusherCluster = process.env['PUSHER_CLUSTER'];
+const publishPost =
+  pusherAppId && pusherKey && pusherSecret && pusherCluster
+    ? createPusherPublisher({ appId: pusherAppId, key: pusherKey, secret: pusherSecret, cluster: pusherCluster })
+    : noopPublisher;
+if (publishPost === noopPublisher) console.warn('PUSHER_* not set: realtime broadcasts are disabled');
+
 await mongoose.connect(mongoUri);
 console.log('MongoDB connected');
 
@@ -26,6 +37,7 @@ createApp({
   verifyIdToken,
   cloudinary: cloudinaryConfig,
   uploadAvatar: createCloudinaryAvatarUploader(cloudinaryConfig),
+  publishPost,
 }).listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
 });
