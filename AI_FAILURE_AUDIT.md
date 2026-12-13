@@ -50,7 +50,17 @@ _To be filled during homework 1._
 
 ### (B) Observed AI failures in this session
 
-_To be filled during homework 1._
+#### B1-1 — Wrong expected output for `git check-ignore -v` (2026-12-13)
+
+1. **Prompt issued**: "Create `.env.example` and prove that real `.env` files are ignored by git."
+2. **Faulty AI output**: the assistant gave the command
+   `git check-ignore -v apps/web/.env apps/api/.env .env.example`
+   with the expected result: "prints 2 lines for the two `.env` files and **no line** for `.env.example`."
+   Actual output had a third line: `.gitignore:12:!.env.example     .env.example`.
+3. **Root cause**: the assistant assumed `check-ignore` only lists ignored paths. With `-v`, git also reports a path whose last matching pattern is a negation (`!pattern`). The model reasoned from the common case instead of the documented `-v` behaviour, and stated the expectation without running it.
+4. **Verified manual fix**: the expectation was corrected; ignore status is now proven by two checks together:
+   `check-ignore -v` shows `.env` matched by `.gitignore:10:.env` and `.env.example` matched by the negation `!.env.example`, and `git status --short` lists `?? .env.example` (untracked, therefore not ignored).
+   Recorded in `docs/homework-1/VERIFICATION.md`. Commit: _hash added after commit_.
 
 ### (C) Anticipated risks, not observed
 
