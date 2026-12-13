@@ -38,7 +38,9 @@ export async function auditWcagRoute(rawUrl: string): Promise<AuditWcagRouteResu
   const url = assertLocalUrl(rawUrl);
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage();
+    // @axe-core/playwright only works with pages created from an explicit context.
+    const context = await browser.newContext();
+    const page = await context.newPage();
     await page.goto(url.href, { waitUntil: 'networkidle', timeout: 15_000 });
     // page.accessibility.snapshot() (slide 31) no longer exists in Playwright; ariaSnapshot() replaces it.
     const ariaSnapshot = await page.locator('body').ariaSnapshot();
