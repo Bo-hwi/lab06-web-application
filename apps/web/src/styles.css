@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   color-scheme: light;
   --bg: #f8fafc;
   --surface: #ffffff;
@@ -158,6 +158,35 @@ a {
 }
 
 .evidence-card__status {
+  color: var(--muted);
+}
+
+.upload form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.upload textarea {
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.upload input[type='file'] {
+  min-height: 44px;
+}
+
+.upload progress {
+  width: 100%;
+  height: 0.75rem;
+}
+
+.evidence-card--pending {
+  opacity: 0.8;
+  border-style: dashed;
+}
+
+.evidence-card__badge {
+  font-size: 0.9rem;
   color: var(--muted);
 }
 

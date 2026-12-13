@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { feedReducer, initialFeedState } from '../src/state/feedReducer';
+import type { FeedState, PendingPost } from '../src/state/feedReducer';
+import { makePost } from './fixtures';
+
+const pending: PendingPost = {
+  clientRequestId: 'req-1',
+  username: 'Alice',
+  caption: 'SAMPLE pending',
+  previewUrl: null,
+};
+
+function readyState(overrides: Partial<FeedState> = {}): FeedState {
+  return { ...initialFeedState, status: 'ready', ...overrides };
+}
+
+describe('feedReducer optimistic flow', () => {
+  it('adds a pending post', () => {
+    const next = feedReducer(readyState(), { type: 'OPTIMISTIC_ADDED', pending });
+    expect(next.pending).toEqual([pending]);
+  });
+
+  it('replaces the pending post with the saved post on confirm', () => {
+    const saved = makePost({ clientRequestId: 'req-1' });
+    const next = feedReducer(readyState({ pending: [pending] }), {
+      type: 'OPTIMISTIC_CONFIRMED',
+      clientRequestId: 'req-1',
+      post: saved,
+    });
+    expect(next.pending).toEqual([]);
+    expect(next.posts).toEqual([saved]);
+  });
+
+  it('does not duplicate a post that is already in the feed', () => {
+    const saved = makePost({ clientRequestId: 'req-1' });
+    const next = feedReducer(readyState({ pending: [pending], posts: [saved] }), {
+      type: 'OPTIMISTIC_CONFIRMED',
+      clientRequestId: 'req-1',
+      post: saved,
+    });
+    expect(next.posts).toHaveLength(1);
+  });
+
+  it('rolls back the pending post on failure', () => {
+    const next = feedReducer(readyState({ pending: [pending] }), { type: 'OPTIMISTIC_FAILED', clientRequestId: 'req-1' });
+    expect(next.pending).toEqual([]);
+    expect(next.posts).toEqual([]);
+  });
+
+  it('keeps pending posts when the feed finishes loading', () => {
+    const loaded = [makePost()];
+    const next = feedReducer({ ...initialFeedState, pending: [pending] }, { type: 'FEED_LOADED', posts: loaded });
+    expect(next.pending).toEqual([pending]);
+    expect(next.posts).toEqual(loaded);
+  });
+});

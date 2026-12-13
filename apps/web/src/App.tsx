@@ -1,5 +1,6 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { toggleVerify } from './api/client';
+import { EvidenceUploadForm } from './components/EvidenceUploadForm';
 import { PostStream } from './components/PostStream';
 import { SignInDialog } from './components/SignInDialog';
 import { StoriesStrip } from './components/StoriesStrip';
@@ -60,6 +61,8 @@ export function App({ authClient }: AppProps) {
       <main className="app-main">
         <StoriesStrip title="Case timeline" stories={stories} />
 
+        <EvidenceUploadForm authClient={authClient} username={auth.user?.displayName ?? null} dispatch={dispatch} />
+
         <section aria-labelledby="feed-heading">
           <h2 id="feed-heading">Evidence posts</h2>
           <p className="feed-disclaimer">
@@ -73,6 +76,7 @@ export function App({ authClient }: AppProps) {
           {feed.status === 'ready' && (
             <PostStream
               posts={feed.posts}
+              pending={feed.pending}
               currentUid={currentUid}
               pendingVerifyId={pendingVerifyId}
               onVerify={(post) => void handleVerify(post)}
