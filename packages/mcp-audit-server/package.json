@@ -10,11 +10,16 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsx src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "agent": "tsx src/agent/cli.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/mcp": "^2.0.115",
     "@axe-core/playwright": "^4.14.1",
     "@modelcontextprotocol/server": "^2.5.0",
+    "ai": "^7.1.5",
+    "diff": "^9.0.0",
     "playwright": "1.66",
     "zod": "^4.6.7"
   },

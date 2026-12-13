@@ -4,6 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { ToolInputError } from './paths.js';
 import { AuditWcagButtonsInput, AuditWcagButtonsOutput, auditWcagButtons } from './tools/auditWcagButtons.js';
 import { AuditWcagRouteInput, AuditWcagRouteOutput, auditWcagRoute } from './tools/auditWcagRoute.js';
+import { ProposeA11yPatchInput, ProposeA11yPatchOutput, proposeA11yPatch } from './tools/proposeA11yPatch.js';
 import { ScanEnvSecretsInput, ScanEnvSecretsOutput, scanEnvSecrets } from './tools/scanEnvSecrets.js';
 
 /** Expected failures become `isError: true` results so the calling model can self-correct; anything else is rethrown. */
@@ -69,6 +70,24 @@ export function createAuditServer(repoRoot: string): McpServer {
     async ({ url }) => {
       try {
         return ok(await auditWcagRoute(url));
+      } catch (err) {
+        return toolError(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'propose_a11y_patch',
+    {
+      title: 'Propose an accessibility patch',
+      description: 'MUTATING: writes a unified diff to .agent-patches/ that turns clickable <div> elements into <button>. Never edits source. Requires human approval.',
+      inputSchema: ProposeA11yPatchInput,
+      outputSchema: ProposeA11yPatchOutput,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ filePath }) => {
+      try {
+        return ok(proposeA11yPatch(repoRoot, filePath));
       } catch (err) {
         return toolError(err);
       }
