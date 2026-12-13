@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+coverage/
+*.tsbuildinfo
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# test artifacts
+playwright-report/
+test-results/
+blob-report/
+
+# MCP agent output (patches proposed by the QA agent, never committed)
+.agent-patches/
+
+# logs and OS noise
+*.log
+.DS_Store
+Thumbs.db
