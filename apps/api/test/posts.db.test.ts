@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { PostModel } from '../src/models/Post.js';
-import { createTestApp, validPostBody } from './helpers.js';
+import { createTestApp, evidenceUrl, validPostBody } from './helpers.js';
 
 describe('posts API with an in-memory MongoDB', () => {
   let mongo: MongoMemoryServer;
@@ -50,7 +50,10 @@ describe('posts API with an in-memory MongoDB', () => {
   it('rejects reuse of another user clientRequestId with 409', async () => {
     const body = validPostBody();
     await request(app).post('/api/v2/posts').set('Authorization', 'Bearer token-alice').send(body);
-    const res = await request(app).post('/api/v2/posts').set('Authorization', 'Bearer token-bob').send(body);
+    const res = await request(app)
+      .post('/api/v2/posts')
+      .set('Authorization', 'Bearer token-bob')
+      .send({ ...body, mediaUrl: evidenceUrl('uid-bob') });
     expect(res.status).toBe(409);
   });
 

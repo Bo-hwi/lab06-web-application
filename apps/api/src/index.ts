@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
+import { createCloudinaryAvatarUploader } from './cloudinaryAvatar.js';
 import { createFirebaseVerifier } from './firebase.js';
+import type { CloudinaryConfig } from './routes/media.js';
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -11,10 +13,19 @@ function requireEnv(name: string): string {
 const port = Number(process.env['PORT'] ?? 3000);
 const mongoUri = requireEnv('MONGODB_URI');
 const verifyIdToken = createFirebaseVerifier(requireEnv('FIREBASE_SERVICE_ACCOUNT_BASE64'));
+const cloudinaryConfig: CloudinaryConfig = {
+  cloudName: requireEnv('CLOUDINARY_CLOUD_NAME'),
+  apiKey: requireEnv('CLOUDINARY_API_KEY'),
+  apiSecret: requireEnv('CLOUDINARY_API_SECRET'),
+};
 
 await mongoose.connect(mongoUri);
 console.log('MongoDB connected');
 
-createApp({ verifyIdToken }).listen(port, () => {
+createApp({
+  verifyIdToken,
+  cloudinary: cloudinaryConfig,
+  uploadAvatar: createCloudinaryAvatarUploader(cloudinaryConfig),
+}).listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
 });

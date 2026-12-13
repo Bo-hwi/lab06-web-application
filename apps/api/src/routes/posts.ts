@@ -14,11 +14,25 @@ export const CreatePostSchema = z.object({
 
 const FEED_LIMIT = 20;
 
+export interface PostsRouterOptions {
+  cloudName: string;
+}
+
+/** Only accept media that was uploaded to our Cloudinary account, inside the caller's own folder. */
+function isOwnEvidenceUrl(mediaUrl: string, cloudName: string, uid: string): boolean {
+  const url = new URL(mediaUrl);
+  return (
+    url.hostname === 'res.cloudinary.com' &&
+    url.pathname.startsWith(`/${cloudName}/image/upload/`) &&
+    url.pathname.includes(`/evidence-feed/${uid}/`)
+  );
+}
+
 function isDuplicateKeyError(err: unknown): boolean {
   return typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
 }
 
-export function createPostsRouter(requireAuth: RequestHandler): Router {
+export function createPostsRouter(requireAuth: RequestHandler, options: PostsRouterOptions): Router {
   const router = Router();
 
   router.get('/', async (_req, res) => {
@@ -31,6 +45,9 @@ export function createPostsRouter(requireAuth: RequestHandler): Router {
     if (!user) throw new HttpError(401, 'Not authenticated');
 
     const body = CreatePostSchema.parse(req.body);
+    if (!isOwnEvidenceUrl(body.mediaUrl, options.cloudName, user.uid)) {
+      throw new HttpError(400, 'mediaUrl must point to your own evidence folder on Cloudinary');
+    }
 
     const existing = await PostModel.findOne({ clientRequestId: body.clientRequestId }).lean<PostRecord>();
     if (existing) {

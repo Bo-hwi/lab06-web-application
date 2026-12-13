@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createTestApp, validPostBody } from './helpers.js';
+import { createTestApp, evidenceUrl, validPostBody } from './helpers.js';
 
 // These cases are rejected before any database call, so no MongoDB is needed.
 describe('posts API guard and validation (no database)', () => {
@@ -38,6 +38,18 @@ describe('posts API guard and validation (no database)', () => {
       .send(validPostBody(override));
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Validation failed');
+  });
+
+  it.each([
+    ['another host', 'https://evil.example/evidence-feed/uid-alice/a.jpg'],
+    ['another Cloudinary account', 'https://res.cloudinary.com/someone-else/image/upload/v1/evidence-feed/uid-alice/a.jpg'],
+    ["another user's folder", evidenceUrl('uid-bob')],
+  ])('returns 400 when mediaUrl points to %s', async (_label, mediaUrl) => {
+    const res = await request(app)
+      .post('/api/v2/posts')
+      .set('Authorization', 'Bearer token-alice')
+      .send(validPostBody({ mediaUrl }));
+    expect(res.status).toBe(400);
   });
 
   it('returns 400 for malformed JSON', async () => {

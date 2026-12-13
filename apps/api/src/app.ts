@@ -3,10 +3,16 @@ import type { Express } from 'express';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createAuthGuard } from './middleware/verifyFirebaseToken.js';
 import type { VerifyIdToken } from './middleware/verifyFirebaseToken.js';
+import { createAvatarRouter } from './routes/avatar.js';
+import type { UploadAvatar } from './routes/avatar.js';
+import { createMediaRouter } from './routes/media.js';
+import type { CloudinaryConfig } from './routes/media.js';
 import { createPostsRouter } from './routes/posts.js';
 
 export interface AppDeps {
   verifyIdToken: VerifyIdToken;
+  cloudinary: CloudinaryConfig;
+  uploadAvatar: UploadAvatar;
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -19,7 +25,9 @@ export function createApp(deps: AppDeps): Express {
     res.json({ status: 'ok' });
   });
 
-  app.use('/api/v2/posts', createPostsRouter(requireAuth));
+  app.use('/api/v2/posts', createPostsRouter(requireAuth, { cloudName: deps.cloudinary.cloudName }));
+  app.use('/api/v2/media', createMediaRouter(requireAuth, deps.cloudinary));
+  app.use('/api/v2/users', createAvatarRouter(requireAuth, deps.uploadAvatar));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
