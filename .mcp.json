@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "lab06-audit": {
+      "command": "npx",
+      "args": ["tsx", "packages/mcp-audit-server/src/server.ts"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@0.0.87"]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["chrome-devtools-mcp@1.16.0"]
+    }
+  }
+}

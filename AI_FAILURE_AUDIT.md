@@ -239,10 +239,66 @@ None observed.
 
 ## Homework 2
 
-_To be filled during homework 2._
+### (A) Defects in slide sample code
+
+#### A2-1 — Slide 29 #3: `maxSteps` on `ToolLoopAgent` (2026-12-13)
+
+1. **Prompt issued**: slide 29 hallucination #3 ("AI configures ToolLoopAgent with deprecated maxSteps parameters"), reproduced against the real AI SDK 7 types.
+2. **Faulty AI output**: `maxSteps: MAX_AGENT_STEPS,` in place of `stopWhen`. Reproduced at `cc7dac3` by copying the variant into `qaAgent.ts`:
+   ```
+   src/agent/qaAgent.ts(27,5): error TS2353: Object literal may only specify known properties, and 'maxSteps' does not exist in type 'ToolLoopAgentSettings<never, ToolSet, Context, never>'.
+   ```
+3. **Root cause**: `maxSteps` belonged to older AI SDK releases; models trained on that code keep emitting it. In AI SDK 7 the loop bound is a stop condition.
+4. **Verified manual fix**: `stopWhen: isStepCount(15)`; a mock-model test that always calls a tool stops at exactly 15 steps. After `git restore`: typecheck clean, `Tests  30 passed (30)`. Commit: `92a439c`.
+
+#### A2-2 — Slide 31: `page.accessibility.snapshot()` (2026-12-13)
+
+1. **Prompt issued**: slide 31 sample `mcp-dev-agent/tools/auditWcag.ts`.
+2. **Faulty AI output**: `const snapshot = await page.accessibility.snapshot();` Reproduced at `cc7dac3`:
+   ```
+   src/tools/auditWcagRoute.ts(46,52): error TS2339: Property 'accessibility' does not exist on type 'Page'.
+   ```
+3. **Root cause**: the accessibility namespace was removed from Playwright; the slide (and models trained on older Playwright code) still use it. The slide also calls `parseA11ySnapshot`, which is never defined, and closes the browser outside `finally`.
+4. **Verified manual fix**: `page.locator('body').ariaSnapshot()` plus `@axe-core/playwright` with WCAG 2.2 AA tags; browser closed in `finally`. A real-Chromium test detects `button-name` and `image-alt` on a fixture page. Commit: `92a439c` (tool), `cc7dac3` (browser context fix, see B2-1).
+
+### (B) Observed AI failures in this session
+
+#### B2-1 — axe-core page created without a browser context (2026-12-13)
+
+1. **Prompt issued**: "Implement audit_wcag_route with Playwright and axe-core."
+2. **Faulty AI output**: `const page = await browser.newPage();` followed by `new AxeBuilder({ page }).analyze()`. Live run on the student's machine:
+   ```
+   audit_wcag_route failed: Please use browser.newContext()
+    Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md
+   ```
+3. **Root cause**: `@axe-core/playwright` needs a page created from an explicit `BrowserContext`. The assistant's tests only covered URL validation, because its sandbox had no Chromium, so the browser path was never exercised before delivery.
+4. **Verified manual fix**: `browser.newContext()` then `context.newPage()`, plus `auditWcagRoute.live.test.ts`, which serves a fixture page and runs the real browser (skipped only where Chromium is not installed). Student's machine: `Tests  30 passed (30)`. Commit: `cc7dac3`.
+
+### (C) Anticipated risks, not observed
+
+#### C2-1 — Slide 26 `check_env_leaks` is a stub with `catch (err: any)` (2026-12-13)
+
+- **Risk**: the slide tool returns "Clean" without scanning, and `err: any` violates the rubric's zero-`any` rule.
+- **Mitigation**: `scan_env_secrets` really scans (5 rules + un-ignored `.env`) and is tested with planted secrets; ESLint `no-explicit-any` is an error. The slide code itself was not run.
+
+#### C2-2 — Approval key that does not match the tool name (2026-12-13)
+
+- **Risk**: slide 27 uses `toolApproval: { applyPatch: 'user-approval' }`; if the tool is registered as `propose_a11y_patch`, the gate never triggers and patches run unapproved.
+- **Mitigation**: one constant name; `createQaAgent` throws if the tool set has no `propose_a11y_patch`; tests prove the call pauses for approval and runs only when approved.
+
+#### C2-3 — Slide 27 model id needs an AI Gateway key (2026-12-13)
+
+- **Risk**: `'anthropic/claude-3-5-sonnet-20241022'` as a plain string routes through the Vercel AI Gateway and names a retired model.
+- **Mitigation**: `@ai-sdk/google` with the model from `QA_AGENT_MODEL`. Not run against the slide string.
+
+#### C2-4 — Text-based JSX rewrite in `propose_a11y_patch` (2026-12-13)
+
+- **Risk**: the patch tool rewrites clickable `<div>` with a small tag scanner, not a full TSX parser; unusual JSX (conditional tags, spread props) may produce a wrong diff.
+- **Mitigation**: the tool never edits source; every patch needs human approval and `git apply --check`; the generated patch is covered by a `git apply` test.
 
 ---
 
 ## Homework 3
+
 
 _To be filled during homework 3._

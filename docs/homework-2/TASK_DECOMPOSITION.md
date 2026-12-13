@@ -38,19 +38,20 @@ Sources: Lab 6 slide 20 (spec), slides 26, 27 and 31 (code contracts), slide 33 
 
 | ID | Task | Depends on | Status | Evidence |
 |----|------|------------|--------|----------|
-| T0 | Plan and AGENTS.md MCP section | — | in progress | this file |
-| T1 | MCP server with scan_env_secrets, audit_wcag_buttons, audit_wcag_route | T0 | todo | |
-| T2 | propose_a11y_patch and bounded QA agent with approval CLI | T1 | todo | |
-| T3 | Verification, live runs, audit | T1, T2 | todo | |
+| T0 | Plan and AGENTS.md MCP section | — | done | `41160cc` |
+| T1 | MCP server with scan_env_secrets, audit_wcag_buttons, audit_wcag_route | T0 | done | `2477d45`, 18 tests |
+| T2 | propose_a11y_patch and bounded QA agent with approval CLI | T1 | done | `92a439c`, 29 tests; fix `cc7dac3`, 30 tests |
+| T3 | Verification, live runs, audit | T1, T2 | done | this commit |
 
 ## 5. Commit record
 
 | # | Commit message | Hash |
 |---|----------------|------|
-| 1 | `docs: plan homework 2 mcp toolkit and agent safety` | |
-| 2 | `feat: mcp v2 stdio server with secret, button and wcag route audits` | |
-| 3 | `feat: approval-gated patch tool and bounded qa toolloopagent` | |
-| 4 | `docs: record homework 2 verification and ai failure audit` | |
+| 1 | `docs: plan homework 2 mcp toolkit and agent safety` | `41160cc` |
+| 2 | `feat: mcp v2 stdio server with secret, button and wcag route audits` | `2477d45` |
+| 3 | `feat: approval-gated patch tool and bounded qa toolloopagent` | `92a439c` |
+| 4 | `fix: create axe audit page from an explicit browser context` | `cc7dac3` |
+| 5 | `docs: record homework 2 verification and ai failure audit` | this commit |
 
 ## 6. Completion criteria
 
