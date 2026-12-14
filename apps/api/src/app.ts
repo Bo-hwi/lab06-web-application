@@ -1,5 +1,7 @@
 import express from 'express';
 import type { Express } from 'express';
+import { errorHandler } from './middleware/errorHandler.js';
+import { createPostsRouter } from './routes/posts.js';
 
 export function createApp(): Express {
   const app = express();
@@ -8,6 +10,14 @@ export function createApp(): Express {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/v2/posts', createPostsRouter());
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  app.use(errorHandler);
 
   return app;
 }
