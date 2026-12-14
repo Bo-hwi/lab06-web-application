@@ -17,3 +17,27 @@ export const PostSchema = z.object({
 export const PostListSchema = z.array(PostSchema);
 
 export type Post = z.infer<typeof PostSchema>;
+
+/** A dated case-timeline entry for the Stories strip. `sample: true` marks placeholder content. */
+export const StorySchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  date: z.iso.date(),
+  summary: z.string().min(1),
+  sourceUrl: z.url().optional(),
+  sample: z.boolean(),
+});
+
+export type Story = z.infer<typeof StorySchema>;
+
+/** Sprint 1 component contracts (slide 9): derived from the Zod types, never hand-duplicated. */
+export interface PostProps {
+  post: Post;
+}
+
+export interface StoryProps {
+  story: Story;
+  expanded: boolean;
+  controlsId: string;
+  onToggle: (id: string) => void;
+}
