@@ -51,6 +51,10 @@ Vitest to capture a failing output, then deleted. Outputs go to `VERIFICATION.md
 | C7 | Slide 9 "evidence upload form shell" vs a real upload | Shell only on this branch | Real signed upload is Sprint 2 (`exercise/2`) |
 | C8 | Legacy PDF pages are cited but not provided | Reconstruct minimal snippets from slide text; never commit them | Section 2 |
 | C9 | Audit IDs from homework (A1-4, C1-6, …) exist only on `homework/*`, not on `main` | Reference them with branch and commit, e.g. "`homework/1` A1-4 (`badcc44`)" | A bare ID would point to nothing on this branch |
+| C10 | Slide 9 asks for `aria-pressed` on Like, Verify **and** Share; Share is an action, not a toggle | Share copies the media link and `aria-pressed` reports "link copied"; the accessible name changes with it | Meets the slide while the state stays truthful; a strict ARIA reading would drop `aria-pressed` from Share |
+| C11 | The prompt's Definition-of-Done grep `form-data` and `: any\b` also match the MIME type `multipart/form-data` and the comment `AC-12: any console…` | Grep for `from 'form-data'` imports only; `any` is enforced by ESLint `@typescript-eslint/no-explicit-any: error` | The original pattern can never return empty on a correct codebase (audit B-E1-3) |
+| C12 | `homework/1` signed in with a Google popup; slide 7 asks for credential and registration schemas | Email/password sign-in and registration validated by `LoginSchema` / `RegisterSchema` | Gives the Zod schemas a real form to guard. The Email/Password provider must be enabled in the Firebase console for a live sign-in |
+| C13 | Slide 23 subscribes in a hook that also owns feed state (`useSocialFeed`) | `useFeed` (fetch once, reducer) + `usePusherDelta` (subscribe, dispatch, teardown) | Each hook is tested alone; the realtime hook cannot trigger a refetch |
 
 ## 4. Acceptance criteria
 
@@ -68,38 +72,47 @@ Vitest to capture a failing output, then deleted. Outputs go to `VERIFICATION.md
 | AC-10 | Sprint 1 shell | `StoriesStrip`, `EvidenceUploadForm`, `PostStream` render from typed `PostProps` / `StoryProps` | Vitest |
 | AC-11 | WCAG actions | Like / Verify / Share are `<button>` with `aria-pressed` and `aria-label`; no `div[onclick]` | Vitest + Lighthouse |
 | AC-12 | Clean console | No `console.error` / `console.warn` during render (missing keys included) | Vitest spy + DevTools screenshot |
-| AC-13 | Legacy grep | `git grep -nE "gridfs\|herokuapp\|ReactDOM\.render\|: any\b\|form-data"` empty outside docs | command output |
+| AC-13 | Legacy grep | `git grep -nE 'gridfs\|herokuapp\|ReactDOM\.render\|from .form-data.' -- apps packages` empty; `any` blocked by ESLint (C11) | command output |
 
 ## 5. Tasks
 
 | ID | Task | Depends on | Status | Evidence |
 |----|------|------------|--------|----------|
-| T0 | This plan | — | in progress | this commit |
-| T1 | Ex 0.1: `createRoot` entry, `lib/env.ts`, credential schemas, repro L1 + L8 | T0 | todo | AC-01..04 |
-| T2 | Ex 0.1: modular Firebase, `useAuth`, accessible `SignInDialog`, repro L2 + L4 | T1 | todo | AC-05, AC-06 |
-| T3 | Ex 0.2: `feedReducer`, `usePusherDelta`, `lib/formData.ts`, repro L7 + L11 | T1 | todo | AC-07..09 |
-| T4 | Sprint 1: typed feed shell (`StoriesStrip`, `EvidenceUploadForm`, `PostStream`, `EvidencePostCard`), repro L9 + L10 | T2, T3 | todo | AC-10..12 |
-| T5 | Verification record and audit section `## Exercise 1` | T1–T4 | todo | AC-13, screenshots |
+| T0 | This plan | — | done | `3ae0483` |
+| T1 | Ex 0.1: `createRoot` entry, `lib/env.ts`, credential schemas, repro L1 + L8 | T0 | done | `3833879`, 16 web tests |
+| T2 | Ex 0.1: modular Firebase, `useAuth`, accessible `SignInDialog`, repro L2 + L4 | T1 | done | `e09ec3f` + lockfile `3899eca`, 26 web tests |
+| T3 | Ex 0.2: `feedReducer`, `usePusherDelta`, `lib/formData.ts`, repro L7 + L11 + L12 | T1 | done | `c05a17d`, 42 web tests |
+| T4 | Sprint 1: typed feed shell (`StoriesStrip`, `EvidenceUploadForm`, `PostStream`, `EvidencePostCard`) | T2, T3 | done | `afee241`, 58 web tests; L9 + L10 legacy repro NOT RUN (see VERIFICATION) |
+| T5 | Verification record and audit section `## Exercise 1` | T1–T4 | done | this commit |
 
 ## 6. Reused code
 
-Reuse is allowed (slides 19 vs 9 overlap). Files are restored with
-`git checkout origin/homework/1 -- <path>` and then cut down to this branch's scope (no upload, no API).
-Each reuse is listed here with its source commit when the step lands.
+Reuse is allowed (slides 19 vs 9 overlap). Code was taken from `homework/1` (branch tip `badcc44`) and cut down
+to this branch's scope (no upload, no API, no optimistic posts). Files were rewritten in full, not merged.
 
-| File on this branch | Source | Source commit | What was cut |
-|---------------------|--------|---------------|--------------|
-| _filled in by T1–T4_ | | | |
+| File on this branch | Source on `homework/1` | Source commit | What changed |
+|---------------------|------------------------|---------------|--------------|
+| `src/lib/env.ts` | `src/lib/env.ts` | `4963375` | Pure `parseClientEnv()` for tests; empty strings rejected; readable error |
+| `src/lib/authClient.ts` | `src/lib/authClient.ts` | `4963375` | `signIn(displayName)` replaced by `signIn(LoginInput)` + `register(RegisterInput)` |
+| `src/lib/firebase.ts` | `src/lib/firebaseAuthClient.ts` | `4963375` | Google popup replaced by email/password (C12) |
+| `src/hooks/useAuth.ts` | same path | `4963375` | Unchanged logic |
+| `src/components/SignInDialog.tsx` | same path | `4963375` | Rewritten: email/password/displayName, Zod errors with `aria-describedby` |
+| `src/state/feedReducer.ts` | same path | `560b538` | Optimistic actions removed; `POST_RECEIVED` returns the same state on a duplicate |
+| `src/hooks/useFeed.ts`, `src/hooks/usePusherDelta.ts` | same paths | `f36096b` | Event renamed `inserted` (slide 23); `api/posts.ts` replaces `api/client.ts` |
+| `src/components/StoriesStrip.tsx`, `PostStream.tsx`, `EvidencePostCard.tsx` | same paths | `4963375` | Typed with `StoryProps` / `PostProps`; Verify is local state (no API yet); Share uses `aria-pressed` (C10) |
+| `src/components/EvidenceUploadForm.tsx` | same path | `560b538` | Shell only: validation + native `FormData`, no network |
+| `src/data/stories.ts`, `src/lib/uploadRules.ts`, `src/styles.css` | same paths | `4963375` | BOM removed; unused CSS dropped |
 
-Source commits on `homework/1`: `4963375` (feed shell), `f36096b` (Pusher delta), `badcc44` (branch tip).
+New on this branch: `src/types/auth.ts`, `src/lib/formData.ts`, `test/setup.ts` (console guard), all tests.
 
 ## 7. Commit record
 
 | Step | Commit message | Hash |
 |------|----------------|------|
-| 1 | `docs: plan exercise 1 core upgrade, feed hygiene and sprint 1` | _pending_ |
-| 2 | `feat: react 19 createRoot entry with strict env and credential schemas` | |
-| 3 | `feat: accessible sign-in dialog with single auth subscription` | |
-| 4 | `feat: delta feed reducer with native formdata and pusher teardown` | |
-| 5 | `feat: typed social evidence feed shell for sprint 1` | |
-| 6 | `docs: record exercise 1 verification and ai failure audit` | |
+| 1 | `docs: plan exercise 1 core upgrade, feed hygiene and sprint 1` | `3ae0483` |
+| 2 | `feat: react 19 createRoot entry with strict env and credential schemas` | `3833879` |
+| 3 | `feat: accessible sign-in dialog with single auth subscription` | `e09ec3f` |
+| 3b | `build: lock firebase and testing-library dependencies` | `3899eca` |
+| 4 | `feat: delta feed reducer with native formdata and pusher teardown` | `c05a17d` |
+| 5 | `feat: typed social evidence feed shell for sprint 1` | `afee241` |
+| 6 | `docs: record exercise 1 verification and ai failure audit` | this commit |
