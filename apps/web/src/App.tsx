@@ -40,7 +40,7 @@ export function App({ authClient, realtime = null }: AppProps) {
       <main className="app-main">
         <StoriesStrip title="Case timeline" stories={stories} />
 
-        <EvidenceUploadForm signedIn={auth.user !== null} />
+        <EvidenceUploadForm authClient={authClient} signedIn={auth.user !== null} dispatch={dispatch} />
 
         <section aria-labelledby="feed-heading">
           <h2 id="feed-heading">Evidence posts</h2>

@@ -171,6 +171,11 @@ a {
   min-height: 44px;
 }
 
+.upload progress {
+  width: 100%;
+  height: 0.75rem;
+}
+
 .sign-in-dialog form {
   display: grid;
   gap: 0.5rem;
