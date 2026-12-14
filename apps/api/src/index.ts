@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createCloudinaryAvatarUploader } from './cloudinaryAvatar.js';
 import { connectDb } from './db.js';
 import { createFirebaseVerifier } from './firebase.js';
 
@@ -21,6 +22,6 @@ const cloudinary = {
 await connectDb(requireEnv('MONGODB_URI'));
 console.log('MongoDB connected');
 
-createApp({ verifyIdToken, cloudinary }).listen(port, () => {
+createApp({ verifyIdToken, cloudinary, uploadAvatar: createCloudinaryAvatarUploader(cloudinary) }).listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
 });

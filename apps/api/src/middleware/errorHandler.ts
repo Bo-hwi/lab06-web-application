@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler } from 'express';
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { HttpError } from './httpError.js';
 
@@ -17,6 +18,12 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, _req, res, _next
 
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: err.message });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    res.status(status).json({ error: err.message, code: err.code });
     return;
   }
 
