@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../src/app.js';
+import { createTestApp } from './helpers.js';
 import { PostModel } from '../src/models/Post.js';
 
 afterEach(() => {
@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 describe('Express 5 app (no database)', () => {
-  const app = createApp();
+  const app = createTestApp();
 
   it('answers the health check', async () => {
     const res = await request(app).get('/api/health');

@@ -2,7 +2,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
+import { createTestApp, evidenceUrl } from './helpers.js';
 import { connectDb, disconnectDb } from '../src/db.js';
 import { PostModel } from '../src/models/Post.js';
 import { FEED_LIMIT } from '../src/routes/posts.js';
@@ -20,7 +20,7 @@ function samplePost(n: number, createdAt: Date) {
 
 describe('Mongoose 8 Post model and GET /api/v2/posts (in-memory MongoDB)', () => {
   let mongo: MongoMemoryServer;
-  const app = createApp();
+  const app = createTestApp();
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create();
@@ -96,5 +96,35 @@ describe('Mongoose 8 Post model and GET /api/v2/posts (in-memory MongoDB)', () =
   it('uses the createdAt index for the feed query', async () => {
     const plan = await PostModel.find().sort({ createdAt: -1 }).limit(FEED_LIMIT).explain('queryPlanner');
     expect(JSON.stringify(plan)).toContain('createdAt_-1');
+  });
+
+  it('creates a post with author fields from the token, not from the body', async () => {
+    const res = await request(app)
+      .post('/api/v2/posts')
+      .set('Authorization', 'Bearer token-alice')
+      .send({ caption: '  SAMPLE new evidence  ', mediaUrl: evidenceUrl(), authorUid: 'spoofed', username: 'spoofed' });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ authorUid: 'uid-alice', username: 'Alice', caption: 'SAMPLE new evidence' });
+    const saved = await PostModel.findById(res.body._id).lean();
+    expect(saved?.authorUid).toBe('uid-alice');
+    expect(saved?.mediaUrl).toBe(evidenceUrl());
+  });
+
+  it('falls back to the email when the token has no display name', async () => {
+    const res = await request(app)
+      .post('/api/v2/posts')
+      .set('Authorization', 'Bearer token-bob')
+      .send({ caption: 'SAMPLE', mediaUrl: evidenceUrl('uid-bob') });
+    expect(res.status).toBe(201);
+    expect(res.body.username).toBe('bob@example.com');
+  });
+
+  it('shows a created post first in the feed', async () => {
+    await PostModel.create({ authorUid: 'uid-bob', username: 'Bob', caption: 'SAMPLE older', mediaUrl: evidenceUrl('uid-bob') });
+    await request(app).post('/api/v2/posts').set('Authorization', 'Bearer token-alice').send({ caption: 'SAMPLE newest', mediaUrl: evidenceUrl() });
+
+    const res = await request(app).get('/api/v2/posts');
+    expect(res.body[0].caption).toBe('SAMPLE newest');
   });
 });
