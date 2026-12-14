@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
+import { disabledAuthClient } from '../src/lib/authClient';
+
+// Keep the real Firebase SDK (and any local .env keys) out of unit tests.
+vi.mock('../src/lib/firebase', () => ({ createFirebaseAuthClient: () => disabledAuthClient }));
 
 afterEach(() => {
   document.body.innerHTML = '';
