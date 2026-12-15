@@ -405,6 +405,17 @@ Entries already logged for homework 2 are referenced, not repeated.
    Node 24, and this branch dedupes by `_id`.
 4. **Verified manual fix**: corrected runtime and realtime rows. Commit `3d3eae5`.
 
+#### B-E3-7 - Agent default model no longer available to new projects
+
+1. **Prompt issued**: prepare the QA agent CLI for a live Gemini run (2026-12-16).
+2. **Faulty output**: `google(process.env['GEMINI_MODEL'] ?? 'gemini-2.5-flash')` in `src/agent/cli.ts` (commit `613ac89`).
+3. **Root cause**: the model id was chosen from memory. Google's deprecations page says the 2.5 models keep being
+   served but only to users who used them before, and recommends 3.5 Flash-Lite or 3.8 Flash for new projects
+   (https://ai.google.dev/gemini-api/docs/deprecations, page updated 2026-10-22). A new student key would likely be
+   refused. Caught by reading the page before the first live run, not by a failure.
+4. **Verified manual fix**: default `gemini-3.8-flash` (id from https://ai.google.dev/gemini-api/docs/models),
+   still overridable with `GEMINI_MODEL`; typecheck clean, `Tests 39 passed (39)`. Same commit as the trace script.
+
 ### (C) Anticipated risks, not observed
 
 #### C-E3-1 - Playwright MCP snapshot omits `article` names
@@ -426,6 +437,12 @@ npm 11.20 warns `4 packages have install scripts not yet covered by allowScripts
 `read_source_file` returns repository text to the agent. A planted comment could ask the agent to write files.
 Mitigation already in place: `applyPatch` needs user approval, writes only under `.agent-patches/`, and the loop is
 capped at 20 steps (`613ac89`).
+
+#### C-E3-5 - Trace numbers are a best case
+
+`LCP=171 ms CLS=0.01 INP=29 ms` come from one headless run on a desktop with CPU throttling 1x, no network throttling,
+and a mocked API on localhost. A mid-range phone on a real network would be slower; the 497 kB JavaScript bundle is
+the first thing to cut (code-split Firebase and Pusher). These are lab data, not field data (CrUX disabled).
 
 #### C-E3-4 - CI proves the mocked app, not the integrations
 

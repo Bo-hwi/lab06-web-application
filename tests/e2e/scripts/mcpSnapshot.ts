@@ -8,84 +8,18 @@
  *
  * Browser: Playwright MCP defaults to the installed Google Chrome. Set PW_CHROMIUM_PATH to use another executable.
  */
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { preview } from 'vite';
+import { repoRoot, startFeed, textOf } from './feedServer.js';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(here, '../../..');
 const outFile = resolve(repoRoot, 'docs/exercise-3/screenshots/sprint3-feed-snapshot.md');
 const PREVIEW_PORT = 4174;
 
-// 1x1 transparent PNG.
-const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64',
-);
-
-function samplePosts(origin: string) {
-  return [
-    {
-      _id: '665f00000000000000000001',
-      authorUid: 'uid-sample-1',
-      username: 'sample_reporter',
-      caption: 'SAMPLE: timeline screenshot',
-      mediaUrl: `${origin}/media/sample-1.png`,
-      createdAt: '2026-12-01T08:00:00.000Z',
-    },
-    {
-      _id: '665f00000000000000000002',
-      authorUid: 'uid-sample-2',
-      username: 'sample_witness',
-      caption: 'SAMPLE: chat log excerpt',
-      mediaUrl: `${origin}/media/sample-2.png`,
-      createdAt: '2026-12-02T09:30:00.000Z',
-    },
-  ];
-}
-
-async function startMockApi() {
-  const server = createServer((req, res) => {
-    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    if (req.method === 'GET' && req.url === '/api/v2/posts') {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(samplePosts(origin)));
-    } else if (req.method === 'GET' && req.url?.startsWith('/media/')) {
-      res.writeHead(200, { 'content-type': 'image/png' });
-      res.end(PIXEL);
-    } else {
-      res.writeHead(404, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: 'not mocked' }));
-    }
-  });
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-  return server;
-}
-
-function textOf(result: unknown): string {
-  const content = (result as { content?: Array<{ type: string; text?: string }> }).content ?? [];
-  return content
-    .filter((part) => part.type === 'text')
-    .map((part) => part.text ?? '')
-    .join('\n');
-}
-
-const api = await startMockApi();
-const apiOrigin = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
-
-const web = await preview({
-  root: resolve(repoRoot, 'apps/web'),
-  configFile: resolve(repoRoot, 'apps/web/vite.config.ts'),
-  logLevel: 'warn',
-  preview: { host: '127.0.0.1', port: PREVIEW_PORT, strictPort: true, proxy: { '/api': apiOrigin } },
-});
-const feedUrl = `http://127.0.0.1:${PREVIEW_PORT}/`;
+const feed = await startFeed(PREVIEW_PORT);
+const feedUrl = feed.feedUrl;
 
 const require = createRequire(import.meta.url);
 // The package exports only `.` and `./package.json`; locate the bin through package.json.
@@ -183,7 +117,6 @@ try {
   exitCode = 1;
 } finally {
   await client.close().catch(() => undefined);
-  await web.close();
-  api.close();
+  await feed.close();
 }
 process.exit(exitCode);

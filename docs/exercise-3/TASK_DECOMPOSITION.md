@@ -39,6 +39,7 @@ Data policy: unchanged. Test fixtures plant only fake, recognisable secrets (nev
 | C9 | Node version for CI | Node 24 LTS in GitHub Actions (Node 20 is end-of-life) | Local machine runs Node 26; CI uses the active LTS |
 | C10 | Slide 17 asks for a "Playwright MCP snapshot audit"; an interactive chat session leaves no repeatable record | `tests/e2e/scripts/mcpSnapshot.ts` drives the same `@playwright/mcp@0.0.87` server over stdio and writes the snapshot plus checks to `screenshots/sprint3-feed-snapshot.md` | Same server as `.mcp.json`, but the result can be regenerated and reviewed in a diff |
 | C11 | GitHub Actions majors in older examples are `@v4` | `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, checked on each repository's releases page (2026-12-15) | Rule: verify current versions instead of copying old snippets |
+| C12 | Live agent run needs a model a new Gemini key can use | Default `gemini-3.8-flash`, override with `GEMINI_MODEL`; key only in git-ignored `packages/mcp-audit-server/.env` | 2.5 models are served only to earlier users (audit B-E3-7) |
 
 ## 4. Acceptance criteria
 
@@ -101,4 +102,5 @@ is listed with what changed when its step lands.
 | 6 | `docs: agents.md hierarchy for monorepo packages` | `3d3eae5` |
 | 7 | `ci: github actions verification gates` | `6a1fb23` |
 | 8 | `docs: verified 2026 web developer skills report` | `53f4309` |
-| 9 | `docs: record exercise 3 verification and ai failure audit` | this commit |
+| 9 | `docs: record exercise 3 verification and ai failure audit` | `a8d9b38` |
+| 10 | `test: chrome-devtools-mcp trace and remaining verification evidence` | this commit |
