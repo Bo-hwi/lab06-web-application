@@ -9,8 +9,8 @@ describe('parseClientEnv', () => {
   it('drops keys that are not public client config', () => {
     const parsed = parseClientEnv({
       VITE_PUSHER_KEY: 'pk',
-      VITE_CLOUDINARY_API_SECRET: 'must-not-leak',
-      CLOUDINARY_API_SECRET: 'must-not-leak',
+      VITE_CLOUDINARY_API_SECRET: 'must-not-leak', // check-env-leaks: allow (fake value)
+      CLOUDINARY_API_SECRET: 'must-not-leak', // check-env-leaks: allow (fake value)
     });
     expect(parsed).not.toHaveProperty('VITE_CLOUDINARY_API_SECRET');
     expect(parsed).not.toHaveProperty('CLOUDINARY_API_SECRET');

@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAuditServer } from '../src/server.js';
-import { makeRepo } from './helpers.js';
+import { FAKE, LEGACY_COMPONENT, ACCESSIBLE_COMPONENT, makeRepo } from './helpers.js';
 
 const clients: Client[] = [];
 
@@ -22,16 +22,55 @@ afterEach(async () => {
 const COMPONENT = 'export function Hello() {\n  return <p>Hello</p>;\n}\n';
 
 describe('MCP audit server (v2 SDK)', () => {
-  it('registers read_source_file with input and output schemas and a read-only hint', async () => {
+  it('registers three read-only tools, each with input and output schemas', async () => {
     const client = await connect(makeRepo({}));
     const { tools } = await client.listTools();
 
-    expect(tools.map((tool) => tool.name)).toEqual(['read_source_file']);
-    const tool = tools[0];
-    expect(tool?.inputSchema.type).toBe('object');
-    expect(tool?.inputSchema.properties).toHaveProperty('path');
-    expect(tool?.outputSchema?.type).toBe('object');
-    expect(tool?.annotations?.readOnlyHint).toBe(true);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(['audit_wcag_buttons', 'check_env_leaks', 'read_source_file']);
+    for (const tool of tools) {
+      expect(tool.inputSchema.type).toBe('object');
+      expect(tool.outputSchema?.type).toBe('object');
+      expect(tool.annotations?.readOnlyHint).toBe(true);
+    }
+  });
+
+  it('Sprint 3: a planted secret returns isError: true with masked structuredContent', async () => {
+    const client = await connect(makeRepo({ 'src/config.ts': `export const k = '${FAKE.googleKey}';\n` }));
+
+    const result = await client.callTool({ name: 'check_env_leaks', arguments: { rootDir: '.' } });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      findingCount: 1,
+      findings: [{ file: 'src/config.ts', line: 1, rule: 'google-api-key', preview: 'AIza...' }],
+    });
+    expect(JSON.stringify(result)).not.toContain(FAKE.googleKey);
+  });
+
+  it('Sprint 3: an unlabelled button returns isError: true with structuredContent', async () => {
+    const client = await connect(makeRepo({ 'apps/web/src/Options.tsx': LEGACY_COMPONENT }));
+
+    const result = await client.callTool({ name: 'audit_wcag_buttons', arguments: { rootDir: 'apps/web/src' } });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({ findingCount: 2 });
+  });
+
+  it('Sprint 3: clean code returns structuredContent without isError', async () => {
+    const client = await connect(makeRepo({ 'apps/web/src/Options.tsx': ACCESSIBLE_COMPONENT }));
+
+    const wcag = await client.callTool({ name: 'audit_wcag_buttons', arguments: { rootDir: 'apps/web/src' } });
+    const leaks = await client.callTool({ name: 'check_env_leaks', arguments: { rootDir: '.' } });
+
+    expect(wcag.isError).toBeFalsy();
+    expect(wcag.structuredContent).toMatchObject({ findingCount: 0, findings: [] });
+    expect(leaks.isError).toBeFalsy();
+  });
+
+  it('applies the default rootDir from the Zod schema', async () => {
+    const client = await connect(makeRepo({ 'apps/web/src/Options.tsx': LEGACY_COMPONENT }));
+    const result = await client.callTool({ name: 'audit_wcag_buttons', arguments: {} });
+    expect(result.structuredContent).toMatchObject({ scannedFiles: 1 });
   });
 
   it('returns structuredContent for a file inside the repository', async () => {

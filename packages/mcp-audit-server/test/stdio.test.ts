@@ -36,7 +36,7 @@ describe('stdio transport discipline', () => {
       expect(JSON.parse(line)).toMatchObject({ jsonrpc: '2.0' });
     }
     const messages = lines.map((line) => JSON.parse(line) as { id?: number; result?: Record<string, unknown> });
-    expect(messages.find((m) => m.id === 2)?.result?.['tools']).toHaveLength(1);
+    expect(messages.find((m) => m.id === 2)?.result?.['tools']).toHaveLength(3);
     expect(messages.find((m) => m.id === 3)?.result).toMatchObject({ isError: true });
     expect(stderr).toContain('[mcp-audit-server] ready on stdio');
   });
