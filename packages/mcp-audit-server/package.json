@@ -12,11 +12,15 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "dev:http": "tsx src/http.ts",
-    "audit:self": "tsx src/selfAudit.ts"
+    "audit:self": "tsx src/selfAudit.ts",
+    "agent": "tsx --env-file-if-exists=.env src/agent/cli.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/mcp": "^2.0.115",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
+    "ai": "^7.1.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
