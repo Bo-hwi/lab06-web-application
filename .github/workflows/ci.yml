@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main, 'exercise/**', 'homework/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Node 24 is the active LTS; local development runs Node >= 22.12 (see AGENTS.md).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install (lockfile only, no audit fix)
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit and integration tests
+        run: npm test
+
+      - name: MCP self-audit (secret leaks, WCAG buttons)
+        run: npm run audit:self -w packages/mcp-audit-server
+
+      - name: Install Playwright Chromium
+        run: npx -w @lab06/e2e playwright install --with-deps chromium
+
+      - name: E2E (vite preview, API mocked)
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: tests/e2e/playwright-report/
+          retention-days: 7
