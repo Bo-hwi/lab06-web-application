@@ -10,9 +10,11 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsx src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:http": "tsx src/http.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
     "zod": "^4.6.7"
   },
