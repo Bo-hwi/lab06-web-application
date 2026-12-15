@@ -189,6 +189,114 @@ running the effect twice; the production preview build shows no such warning
 
 ---
 
+## Exercise 2
+
+Branch `exercise/2` (Ex 1.1, Ex 1.2, Sprint 2). Entries dated 2026-12-14. Output pasted from the student's machine
+unless marked as seen in the assistant's sandbox. Full outputs: `docs/exercise-2/VERIFICATION.md`.
+
+### (A) Defects in slide sample code
+
+#### A-E2-1 - Mongoose 5 callbacks (slide 11)
+
+1. **Prompt issued**: slide 11, "Fix legacy Mongoose code to modern 8.x".
+2. **Faulty output**: `LegacyPost.find({}, (err, docs) => console.log(err, docs));`
+3. **Root cause**: Mongoose 7 removed callback support from model methods; legacy samples still use error-first
+   callbacks. `MongooseError: Model.find() no longer accepts a callback`.
+4. **Verified manual fix**: `await PostModel.find().sort({ createdAt: -1 }).limit(20).lean()` in an async route;
+   `apps/api/test/posts.db.test.ts` (in-memory MongoDB) passes. Commit `26c6427`.
+
+#### A-E2-2 - Removed driver options `useNewUrlParser` / `useUnifiedTopology` (slide 11)
+
+1. **Prompt issued**: slide 11, "legacy Mongoose crashes" on these options.
+2. **Faulty output**: `mongoose.connect(uri, { useNewUrlParser: true, useUnifiedTopology: true })`.
+3. **Root cause**: the options have had no effect since driver 4.0. Through Mongoose 8 (driver 6.22) they print
+   `[MONGODB DRIVER] Warning: useNewUrlParser is a deprecated option …`; on driver 7.10,
+   `new MongoClient(uri, flags)` throws `MongoParseError: options usenewurlparser, useunifiedtopology are not supported`.
+   The slide's "crash" is true on the current driver, not on the one Mongoose 8 bundles.
+4. **Verified manual fix**: `connectDb(uri)` calls `mongoose.connect(uri)` with no options. Commit `26c6427`.
+
+#### A-E2-3 - Signing route without authentication (slide 12)
+
+1. **Prompt issued**: slide 12, Sprint 2 signing endpoint.
+2. **Faulty output**: `legacy.post('/api/v2/media/sign', (req, res) => { … api_sign_request({ timestamp }, secret) … })`
+3. **Root cause**: no guard and no validation, so anyone can obtain a signature for any upload.
+   Anonymous request: `AssertionError: expected 200 to be 401`.
+4. **Verified manual fix**: `createAuthGuard` before `SignRequestSchema.parse`; `apps/api/test/media-sign.test.ts`
+   (16 tests, including "checks auth before validation"). Commit `2ef8377`.
+
+#### A-E2-4 - Avatar upload trusts the file name (slide 11)
+
+1. **Prompt issued**: slide 11, "Defend Memory Proxy Uploads against arbitrary executable injection".
+2. **Faulty output**: `fileFilter: (_req, file, cb) => cb(null, /\.(png|jpe?g|webp)$/i.test(file.originalname))`,
+   no `limits`.
+3. **Root cause**: the extension and MIME type are client-controlled, and there is no size cap.
+   `AssertionError: MZ file named .png: expected 200 to be 400` and `AssertionError: 6 MB file: expected 200 to be 413`.
+4. **Verified manual fix**: multer 2.5.0, `limits.fileSize` 5 MB, synchronous MIME `fileFilter`, magic-byte check,
+   `MulterError` mapped to 413/400; `apps/api/test/avatar.test.ts` (11 tests). Commit `943996a`.
+
+### (B) Observed AI failures in this session
+
+#### B-E2-1 - Plan claimed the legacy flags never crash
+
+1. **Prompt issued**: the session plan stated as certain that the two flags "only print a DeprecationWarning, they do
+   not crash" on Mongoose 8 + driver 6.22.
+2. **Faulty output**: TASK_DECOMPOSITION C4 (commit `5fc9992`) repeated the claim as the expected result.
+3. **Root cause**: the claim was checked only against the driver bundled with Mongoose. The repository also contains
+   driver 7.10 (via `mongodb-memory-server`), where the same options throw `MongoParseError` (VERIFICATION L3b).
+4. **Verified manual fix**: the reproduction script prints both cases; C4 and audit A-E2-2 now record both. This commit.
+
+#### B-E2-2 - Wrong expected output for `npm ls mongodb`
+
+1. **Prompt issued**: step 3 instructions said the line under `mongoose` must read `mongodb@6.22.0 overridden`,
+   otherwise stop.
+2. **Faulty output**: npm 11 printed `mongoose@8.24.13` -> `mongodb@6.22.0` with no `overridden` label.
+3. **Root cause**: the expectation came from npm 10 in the assistant's sandbox; npm 11 formats `npm ls` differently.
+4. **Verified manual fix**: the override is proven by the version instead: Mongoose declares `~6.20.0`, and `6.22.0`
+   can only come from the root `overrides`. Tests then passed (`11 passed`). Commit `26c6427`.
+
+#### B-E2-3 - Stale remote ref read as repository state (caught before use)
+
+1. **Prompt issued**: "Step 3: build the Express app on `exercise/2`."
+2. **Faulty AI output**: the assistant read `origin/exercise/2` in its local clone without fetching and saw the full
+   `homework/1` API, which would have meant the branch already contained the homework code.
+3. **Root cause**: the clone's remote-tracking ref predated the force-push that reset the branch.
+4. **Verified manual fix**: `git fetch` showed `68d5f05` with only `apps/api/src/app.ts` and `index.ts`; Step 3 was built
+   on the fetched ref. No wrong file was delivered.
+
+### (C) Anticipated risks, not observed
+
+#### C-E2-1 - GHSA-qvfw-j98x-7q72 (multer async `fileFilter` limit bypass)
+
+Not reproduced on this branch (it needs multer < 2.3.0 and the exact trigger). Mitigated by `multer@2.5.0` and a
+synchronous `fileFilter`. The advisory's real scope is recorded in `homework/1` C1-2 (`badcc44`).
+
+#### C-E2-2 - Slide 25 size schema and `parse()` status code
+
+`z.number().max(5MB)` accepts 0, negatives and fractions (`homework/1` C1-3), and `Schema.parse` in a route returns
+500 without an error mapper (`homework/1` A1-2). Covered by `apps/api/test/media-sign.test.ts` (zero, negative,
+fractional, string size -> 400). Commit `2ef8377`.
+
+#### C-E2-3 - File size cannot be bound by a Cloudinary signature
+
+The 5 MB limit is enforced by the client and the sign route only (`homework/1` C1-4). Documented in ADR-001.
+
+#### C-E2-4 - Mocked upload tests cannot prove the real signature
+
+The web tests fake `XMLHttpRequest`. The live run (`upload` 200 to Cloudinary, `posts` 201) is the evidence that the
+real service accepts the signed parameters (`docs/exercise-2/screenshots/sprint2-network-feed.png`).
+
+#### C-E2-5 - Database tests could not run in the assistant's sandbox
+
+`mongodb-memory-server` binary downloads were refused there (`fastdl.mongodb.org` 403), so the 10 database tests ran
+first on the student's machine, where they passed.
+
+#### C-E2-6 - Two critical MongoDB driver advisories accepted
+
+`npm audit` reports GHSA-qmhq-mh7j-xr7c and GHSA-c5cf-gf4q-92vj in the driver. Fixing them means Mongoose 9, which the
+lab forbids; `npm audit fix --force` is never run. Same decision as `homework/1` C1-1.
+
+---
+
 ## Homework 1
 
 ### (A) Defects in slide sample code

@@ -37,7 +37,7 @@ Legacy snippets are **reconstructed from the slide descriptions**, run in an unc
 | C1 | Slides 24/25 use R2/S3 presigned PUT; slide 30 and slide 12 allow Cloudinary | Cloudinary signed upload; R2/S3 presigned PUT recorded as the alternative in ADR-001 | Free tier without a card; account and keys already used in `homework/1` |
 | C2 | TTL: slide 11 `expiresIn <= 300s`, slide 25 `120s`, slide 30 `ttl: 3600` | No configurable TTL: a Cloudinary signature is checked against its `timestamp` and accepted for about one hour. The API does not claim a TTL it cannot enforce | `expiresIn` is an S3/R2 presigner option; see `homework/1` C2 (`badcc44`). The short-lived scope comes from binding the signature to `timestamp`, `folder` and `allowed_formats` |
 | C3 | Slide 11 calls GHSA-qvfw-j98x-7q72 a "multipart boundary DoS" | `multer@2.5` with a synchronous `fileFilter` and `limits.fileSize` | The advisory is a `limits.fileSize` bypass with an async `fileFilter`, fixed in 2.3.0; see `homework/1` C1-2 (`badcc44`) |
-| C4 | Slide 11 says legacy Mongoose "crashes" on `useNewUrlParser` / `useUnifiedTopology` | Reproduce both: the flags are expected to log a deprecation warning only; the crash comes from callbacks | Record what the driver actually does, not the slide wording (L2, L3) |
+| C4 | Slide 11 says legacy Mongoose "crashes" on `useNewUrlParser` / `useUnifiedTopology`; the plan said they only warn | Both are partly right. Through Mongoose 8 (driver 6.22) they print a deprecation warning; on driver 7.10 `new MongoClient(uri, flags)` throws `MongoParseError`. The callback API is what crashes Mongoose 8 | Measured in VERIFICATION L2/L3; this repo is safe only because the driver is pinned to `~6.22.0` |
 | C5 | Slide 19 indexes `{ createdAt: 1 }`; slide 25 and the rubric want descending | `{ createdAt: -1 }` and `{ authorUid: 1, createdAt: -1 }` | Matches `.sort({ createdAt: -1 })` and per-author queries |
 | C6 | Slide 12 "native fetch or XMLHttpRequest ... with a progress bar" | `XMLHttpRequest` with `upload.onprogress` | `fetch` exposes no upload progress events |
 | C7 | Slide 25 `size: z.number().max(5MB)` accepts 0, negatives and fractions | `z.number().int().positive().max(5 * 1024 * 1024)` | Same as `homework/1` C1-3 (`badcc44`) |
@@ -70,13 +70,13 @@ Legacy snippets are **reconstructed from the slide descriptions**, run in an unc
 
 | ID | Task | Depends on | Status | Evidence |
 |----|------|------------|--------|----------|
-| T0 | This plan | - | in progress | this commit |
-| T1 | Ex 1.1: ADR-001 GridFS sunset and direct-upload architecture | T0 | todo | AC-01 |
-| T2 | Ex 1.2: Express 5 app, Mongoose 8 `Post` model, `errorHandler`, posts list; repro L2, L3, L4 | T0 | todo | AC-02..04 |
-| T3 | Sprint 2 BE: Firebase Bearer guard, `/api/v2/media/sign`, `POST /api/v2/posts`; repro L6 | T2 | todo | AC-05..08 |
-| T4 | Ex 1.2: avatar ingestion with multer 2.5 and magic bytes; repro L5 | T2 | todo | AC-09 |
-| T5 | Sprint 2 FE: signed upload with progress and post persistence | T3 | todo | AC-10..12 |
-| T6 | Verification record and audit section `## Exercise 2` | T1-T5 | todo | AC-13, screenshots |
+| T0 | This plan | - | done | `5fc9992` |
+| T1 | Ex 1.1: ADR-001 GridFS sunset and direct-upload architecture | T0 | done | `68d5f05` |
+| T2 | Ex 1.2: Express 5 app, Mongoose 8 `Post` model, `errorHandler`, posts list; repro L2, L3, L4 | T0 | done | `26c6427`, api 11 tests |
+| T3 | Sprint 2 BE: Firebase Bearer guard, `/api/v2/media/sign`, `POST /api/v2/posts`; repro L6 | T2 | done | `2ef8377`, api 39 tests |
+| T4 | Ex 1.2: avatar ingestion with multer 2.5 and magic bytes; repro L5 | T2 | done | `943996a`, api 50 tests |
+| T5 | Sprint 2 FE: signed upload with progress and post persistence | T3 | done | `5692a3d`, web 61 tests, live upload screenshot |
+| T6 | Verification record and audit section `## Exercise 2` | T1-T5 | done | this commit |
 
 ## 6. Reused code
 
@@ -86,16 +86,26 @@ upload client), `6da1804` (in-memory MongoDB dev server).
 
 | File on this branch | Source on `homework/1` | Source commit | What changed |
 |---------------------|------------------------|---------------|--------------|
-| _filled in by T2-T5_ | | | |
+| `apps/api/src/models/Post.ts` | same path | `b0a18b4` | Dropped `clientRequestId`, verification fields; added `username`; indexes `{ createdAt: -1 }` and `{ authorUid: 1, createdAt: -1 }` |
+| `apps/api/src/middleware/errorHandler.ts`, `httpError.ts` | same paths | `b0a18b4`, `a3100bc` | Same mapping (Zod 400, Multer 413/400, malformed JSON 400, else 500) |
+| `apps/api/src/middleware/verifyFirebaseToken.ts`, `src/firebase.ts`, `src/types/express.d.ts` | same paths | `b0a18b4` | BOM removed; comment on 401-before-400 |
+| `apps/api/src/routes/media.ts`, `src/media/imageTypes.ts` | same paths | `a3100bc` | Unchanged signing logic |
+| `apps/api/src/routes/avatar.ts`, `src/cloudinaryAvatar.ts` | same paths | `a3100bc` | Limit raised from 1 MB to 5 MB (slide 11) |
+| `apps/api/src/routes/posts.ts` | same path | `b0a18b4` | No idempotency key, no verify route, no Pusher publish |
+| `apps/api/src/devMemory.ts` | same path | `6da1804` | Unchanged |
+| `apps/web/src/lib/cloudinaryUpload.ts`, `src/api/media.ts`, `src/api/http.ts` | `src/lib/cloudinaryUpload.ts`, `src/api/client.ts` | `560b538` | Split `client.ts` into `http.ts` / `media.ts` / `posts.ts`; FormData built with `buildFormData` |
+| `apps/web/src/components/EvidenceUploadForm.tsx` | same path | `560b538` | No optimistic card; dispatches `POST_RECEIVED` after the 201 |
+
+New on this branch: `apps/api/src/db.ts`, all API tests except the reused avatar cases, `apps/web/test/support/fakeXhr.ts`.
 
 ## 7. Commit record
 
 | Step | Commit message | Hash |
 |------|----------------|------|
-| 1 | `docs: plan exercise 2 direct storage and media backend` | this commit |
-| 2 | `docs: record gridfs sunset decision and direct upload architecture` | |
-| 3 | `feat: express 5 api with mongoose 8 post schema and async error flow` | |
-| 4 | `feat: firebase bearer guard and zod-validated media signing route` | |
-| 5 | `feat: hardened avatar ingestion with multer 2.5 and magic bytes` | |
-| 6 | `feat: signed direct image upload with progress and post persistence` | |
-| 7 | `docs: record exercise 2 verification and ai failure audit` | |
+| 1 | `docs: plan exercise 2 direct storage and media backend` | `5fc9992` |
+| 2 | `docs: record gridfs sunset decision and direct upload architecture` | `68d5f05` |
+| 3 | `feat: express 5 api with mongoose 8 post schema and async error flow` | `26c6427` |
+| 4 | `feat: firebase bearer guard and zod-validated media signing route` | `2ef8377` |
+| 5 | `feat: hardened avatar ingestion with multer 2.5 and magic bytes` | `943996a` |
+| 6 | `feat: signed direct image upload with progress and post persistence` | `5692a3d` |
+| 7 | `docs: record exercise 2 verification and ai failure audit` | this commit |
