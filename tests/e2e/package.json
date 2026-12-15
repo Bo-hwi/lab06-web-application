@@ -5,10 +5,15 @@
   "type": "module",
   "scripts": {
     "test:e2e": "playwright test",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "snapshot:mcp": "npm run build -w @lab06/web && tsx scripts/mcpSnapshot.ts"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@playwright/mcp": "0.0.87",
     "@playwright/test": "~1.66.0",
-    "@types/node": "^22.20.8"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "vite": "^8.4.2"
   }
 }

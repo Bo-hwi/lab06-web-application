@@ -295,6 +295,143 @@ first on the student's machine, where they passed.
 `npm audit` reports GHSA-qmhq-mh7j-xr7c and GHSA-c5cf-gf4q-92vj in the driver. Fixing them means Mongoose 9, which the
 lab forbids; `npm audit fix --force` is never run. Same decision as `homework/1` C1-1.
 
+## Exercise 3
+
+Branch `exercise/3` (Ex 2.1, Ex 2.2, Ex 3.1, Ex 3.2, Sprint 3). Entries dated 2026-12-15. Output pasted from the
+student's machine unless marked as seen in the assistant's sandbox. Full outputs: `docs/exercise-3/VERIFICATION.md`.
+Entries already logged for homework 2 are referenced, not repeated.
+
+### (A) Defects in slide sample code and slide data
+
+#### A-E3-1 - Slide 26 sample tool does not parse and uses `any`
+
+1. **Prompt issued**: slide 26, Sprint 3 code contract part A (`check_env_leaks`).
+2. **Faulty output**: `}, async ({ dir }) -> {` and `} catch (err: any) { … ${err.message} … }`.
+3. **Root cause**: `->` is not JavaScript; the snippet was never compiled. After fixing the arrow, `any` breaks the
+   repository rule `@typescript-eslint/no-explicit-any`. ESLint on the copied snippet: `Parsing error: Expression
+   expected`, then `Unexpected any. Specify a different type`. The sample also returns "Clean" without scanning, has
+   no `outputSchema` / `structuredContent` (required by slide 17), and accepts any `dir` (path traversal).
+4. **Verified manual fix**: `checkEnvLeaks.ts` with `resolveInside` (rejects paths outside the repo), real rules,
+   masked values, `outputSchema`, `isError: true` when findings exist; `test/checkEnvLeaks.test.ts`. Commit `f780d15`.
+
+#### A-E3-2 - Slide 27 agent contract conflicts with slide 14 and names a retired model id
+
+1. **Prompt issued**: slide 27, `ToolLoopAgent` contract.
+2. **Faulty output**: `model: 'anthropic/claude-3-5-sonnet-20241022'`, `stopWhen: isStepCount(15)`.
+3. **Root cause**: slide 14 requires 20 steps; slide 27 copies the homework value. A hard-coded dated model id ties
+   the agent to one provider version and gives tests no seam.
+4. **Verified manual fix**: `createQaAgent({ model, tools })` takes the model as a parameter (Gemini via `@ai-sdk/google`
+   in the CLI, `MockLanguageModelV4` in tests), `isStepCount(20)`; `test/qaAgent.test.ts` stops at exactly 20 steps.
+   Commit `613ac89`. Decision recorded as TASK_DECOMPOSITION C4.
+
+#### A-E3-3 - Slide 17 calls tool findings "JSON-RPC errors"
+
+1. **Prompt issued**: slide 17, "returning structured JSON-RPC errors with `isError: true`".
+2. **Faulty output**: the wording implies a JSON-RPC `error` object.
+3. **Root cause**: in MCP, `isError` belongs to a normal `CallToolResult`; a JSON-RPC error would hide the findings
+   from the model.
+4. **Verified manual fix**: findings return a normal result with `isError: true` and `structuredContent { findingCount,
+   findings }`. Tests assert both. Commits `f780d15`. TASK_DECOMPOSITION C2.
+
+#### A-E3-4 - Slide 15-16 figures moved to the wrong question, population or year
+
+1. **Prompt issued**: slides 15-16 ("60,000 production repositories", "69.3% encounter plausible but incorrect AI
+   code", "-19% entry-level hiring", "Vite 92%", "48% of tech leads", "WCAG 2.2 enforced under the EAA").
+2. **Faulty output**: the numbers as printed on the slides.
+3. **Root cause**: real figures were attached to different measures. Example: 69.3% in Stack Overflow 2026 is the
+   share using AI for "Generating code in a familiar area", not an error rate.
+4. **Verified manual fix**: `docs/exercise-3/SKILLS_2026.md` section 1: 12 claims, 4 VERIFIED, 7 CORRECTED,
+   1 UNVERIFIED, each with URL and access date. Commit `53f4309`.
+
+### (B) Observed AI failures in this session
+
+#### B-E3-1 - Host-header test passed for the wrong reason
+
+1. **Prompt issued**: write a test that a request with a foreign `Host` header is rejected (L4).
+2. **Faulty output**: the first test sent the header with `fetch(url, { headers: { Host: 'evil.example' } })` and got
+   200.
+3. **Root cause**: `Host` is a forbidden request header in the Fetch standard; Node's `fetch` silently drops it, so
+   the server never saw a foreign host.
+4. **Verified manual fix**: the test uses `node:http` `request()` with an explicit `Host` header, which reaches the
+   server and is rejected; `test/http.test.ts`. Commit `13ca0a7`.
+
+#### B-E3-2 - Self-audit flagged its own test fixture
+
+1. **Prompt issued**: run `check_env_leaks` on the repository itself (`audit:self`).
+2. **Faulty output**: findings on `apps/web/test/env.test.ts` lines 12-13, the fake `VITE_*_SECRET` values used to
+   prove the env schema strips secrets.
+3. **Root cause**: the rule cannot tell a deliberate fake fixture from a leak.
+4. **Verified manual fix**: an explicit, greppable `check-env-leaks: allow` marker on those lines; the allow path has its
+   own test. `audit:self` then reported `0 finding(s)`. Commit `f780d15`.
+
+#### B-E3-3 - `browser_click` called with an outdated argument shape
+
+1. **Prompt issued**: drive the Sprint 1 feed through `@playwright/mcp@0.0.87` and press Like by snapshot ref.
+2. **Faulty output**: `callTool({ name: 'browser_click', arguments: { element: '…', ref: likeRef } })`.
+   Tool result: `Invalid arguments for tool "browser_click": ✖ Invalid input: expected string, received undefined
+   → at target`. The script still reported the check as a plain FAIL, because it did not inspect `isError`.
+3. **Root cause**: the argument name was written from memory of older Playwright MCP releases instead of from the
+   server's own `inputSchema`; and the script ignored the tool-level `isError` flag (the same mistake slide 26 makes).
+   Seen in the assistant's sandbox.
+4. **Verified manual fix**: read `listTools()` (`browser_click` requires `target`), pass `target: likeRef`, and throw when
+   `clickResult.isError` is true. After the fix the snapshot shows `button "Unlike evidence from sample_reporter"
+   [active] [pressed]`. `tests/e2e/scripts/mcpSnapshot.ts`, this commit.
+
+#### B-E3-4 - Snapshot check assumed attribute order
+
+1. **Prompt issued**: assert that Like is pressed in the MCP snapshot.
+2. **Faulty output**: regex `/- button "Unlike evidence from sample_reporter" \[pressed\]/` failed on
+   `… [active] [pressed] …`.
+3. **Root cause**: Playwright MCP prints `[active]` for the focused element before `[pressed]`; the check encoded one
+   observed ordering. Seen in the assistant's sandbox.
+4. **Verified manual fix**: `/- button "Unlike evidence from sample_reporter"[^\n]*\[pressed\]/`. Same script, this commit.
+
+#### B-E3-5 - Sandbox npm would have corrupted the lockfile
+
+1. **Prompt issued**: add the `tests/e2e` workspace (step 7).
+2. **Faulty output**: in the assistant's sandbox (npm 10), `npm install` rewrote `package-lock.json` and dropped every
+   `"libc": [...]` field from the platform-specific packages.
+3. **Root cause**: a different npm major serialises the lockfile differently. Shipping that file would make `npm ci`
+   behave differently on the student's npm 11 and in CI.
+4. **Verified manual fix**: the sandbox lockfile was discarded; the student generated it with npm 11 and CI `npm ci`
+   succeeded on run 49467596789. Commit `6a1fb23`. Caught before delivery.
+
+#### B-E3-6 - Inherited `AGENTS.md` claims were stale
+
+1. **Prompt issued**: update root `AGENTS.md` for exercise 3 (step 6).
+2. **Faulty output**: the homework version said CI uses "the same Node major as local" and described realtime dedupe
+   by `clientRequestId`.
+3. **Root cause**: text written for an earlier branch was carried forward without re-checking; local is Node 26, CI is
+   Node 24, and this branch dedupes by `_id`.
+4. **Verified manual fix**: corrected runtime and realtime rows. Commit `3d3eae5`.
+
+### (C) Anticipated risks, not observed
+
+#### C-E3-1 - Playwright MCP snapshot omits `article` names
+
+`@playwright/mcp@0.0.87` (Playwright `1.66.0-alpha`) prints `- article [ref=…]` without a name, although each card
+has `aria-labelledby`. Checked in the assistant's sandbox with Playwright 1.66.0: `getByRole('article', { name:
+'sample_reporter' })` finds 1 element and `ariaSnapshot()` prints `article "sample_reporter"`. An agent reading the
+MCP snapshot could report a false "unnamed landmark". The snapshot script therefore counts articles but does not
+judge their names.
+
+#### C-E3-2 - npm `allowScripts` may start blocking install scripts
+
+npm 11.20 warns `4 packages have install scripts not yet covered by allowScripts` (esbuild, mongodb-memory-server,
+@firebase/util, protobufjs). If a future npm blocks them by default, `vite build` (esbuild binary) and the API tests
+(MongoDB binary) break in CI. Mitigation when it happens: `npm install-scripts approve esbuild mongodb-memory-server`.
+
+#### C-E3-3 - Prompt injection through audited file contents
+
+`read_source_file` returns repository text to the agent. A planted comment could ask the agent to write files.
+Mitigation already in place: `applyPatch` needs user approval, writes only under `.agent-patches/`, and the loop is
+capped at 20 steps (`613ac89`).
+
+#### C-E3-4 - CI proves the mocked app, not the integrations
+
+E2E mocks `/api/v2/posts`; CI has no Cloudinary, Firebase or Atlas credentials. A broken credential or CORS rule would
+pass CI. Covered manually in exercise 2; MongoDB driver advisories accepted as in C-E2-6.
+
 ---
 
 ## Homework 1

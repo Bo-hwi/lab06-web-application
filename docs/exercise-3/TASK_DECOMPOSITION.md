@@ -37,6 +37,8 @@ Data policy: unchanged. Test fixtures plant only fake, recognisable secrets (nev
 | C7 | Slide 15 "60,000 production repositories" and Ex 3.2 figures | Every number is checked against a primary source in `SKILLS_2026.md`; unverifiable ones are marked `UNVERIFIED (slide claim)` | Ex 3.2 is graded on AI verification discipline |
 | C8 | Slide 15 CI includes Playwright E2E; the app needs an API | E2E runs against `vite preview` with the API mocked by `page.route` | CI has no MongoDB, Firebase or Cloudinary credentials |
 | C9 | Node version for CI | Node 24 LTS in GitHub Actions (Node 20 is end-of-life) | Local machine runs Node 26; CI uses the active LTS |
+| C10 | Slide 17 asks for a "Playwright MCP snapshot audit"; an interactive chat session leaves no repeatable record | `tests/e2e/scripts/mcpSnapshot.ts` drives the same `@playwright/mcp@0.0.87` server over stdio and writes the snapshot plus checks to `screenshots/sprint3-feed-snapshot.md` | Same server as `.mcp.json`, but the result can be regenerated and reviewed in a diff |
+| C11 | GitHub Actions majors in older examples are `@v4` | `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, checked on each repository's releases page (2026-12-15) | Rule: verify current versions instead of copying old snippets |
 
 ## 4. Acceptance criteria
 
@@ -61,15 +63,15 @@ Data policy: unchanged. Test fixtures plant only fake, recognisable secrets (nev
 
 | ID | Task | Depends on | Status |
 |----|------|------------|--------|
-| T0 | This plan | - | in progress |
-| T1 | Ex 2.1: MCP v2 stdio server with structured error frames; repro L2 | T0 | todo |
-| T2 | Ex 2.1: Streamable HTTP on 127.0.0.1 with Origin validation | T1 | todo |
-| T3 | Sprint 3: `check_env_leaks` and `audit_wcag_buttons` | T1 | todo |
-| T4 | Ex 2.2: bounded `ToolLoopAgent` with `applyPatch` approval; `.mcp.json` | T3 | todo |
-| T5 | Ex 3.1: `AGENTS.md` hierarchy | T1 | todo |
-| T6 | Ex 3.1: GitHub Actions CI + Playwright E2E | T5 | todo |
-| T7 | Ex 3.2: verified skills report + defense cheatsheet | - | todo |
-| T8 | Verification record and audit section `## Exercise 3` | T1-T7 | todo |
+| T0 | This plan | - | done |
+| T1 | Ex 2.1: MCP v2 stdio server with structured error frames; repro L2 | T0 | done |
+| T2 | Ex 2.1: Streamable HTTP on 127.0.0.1 with Origin validation | T1 | done |
+| T3 | Sprint 3: `check_env_leaks` and `audit_wcag_buttons` | T1 | done |
+| T4 | Ex 2.2: bounded `ToolLoopAgent` with `applyPatch` approval; `.mcp.json` | T3 | done |
+| T5 | Ex 3.1: `AGENTS.md` hierarchy | T1 | done |
+| T6 | Ex 3.1: GitHub Actions CI + Playwright E2E | T5 | done |
+| T7 | Ex 3.2: verified skills report + defense cheatsheet | - | done |
+| T8 | Verification record and audit section `## Exercise 3` | T1-T7 | done |
 
 ## 6. Reused code
 
@@ -78,18 +80,25 @@ is listed with what changed when its step lands.
 
 | File on this branch | Source on `homework/2` | What changed |
 |---------------------|------------------------|--------------|
-| _filled in by T1-T4_ | | |
+| `src/walk.ts` | `src/walk.ts` | unchanged |
+| `src/paths.ts` | `src/paths.ts` | `ToolInputError` added; message wording |
+| `vitest.config.ts`, `tsconfig.json`, `tsconfig.build.json` | same files | `tsconfig.json` include list only |
+| `src/tools/checkEnvLeaks.ts` | `src/tools/scanEnvSecrets.ts` | renamed for slide 17; rules rewritten (6 secret rules + non-ignored `.env` via `git check-ignore`), masking, allow marker, `isError` on findings |
+| `src/tools/auditWcagButtons.ts` | same file | most logic rewritten: `clickable-div` needs role + tabIndex + key handler; `unnamed-button`; `structuredContent` |
+| `src/agent/qaAgent.ts`, `src/agent/cli.ts` | same files | `isStepCount(15)` -> `isStepCount(20)`; model injected; `applyPatch` approval; MCP tools over HTTP |
+| `test/helpers.ts`, `test/stdio.test.ts` | same files | adapted to the new tool set |
+| not reused | `auditWcagRoute.ts`, `proposeA11yPatch.ts` | outside exercise scope (homework-only tools) |
 
 ## 7. Commit record
 
 | Step | Commit message | Hash |
 |------|----------------|------|
-| 1 | `docs: plan exercise 3 mcp server, qa agent, governance and career data` | this commit |
-| 2 | `feat: mcp v2 stdio server with structured error frames` | |
-| 3 | `feat: streamable http transport bound to localhost with origin validation` | |
-| 4 | `feat: check_env_leaks and audit_wcag_buttons tools for sprint 3` | |
-| 5 | `feat: bounded qa toolloopagent with approval gate and browser qa servers` | |
-| 6 | `docs: agents.md hierarchy for monorepo packages` | |
-| 7 | `ci: github actions verification gates` | |
-| 8 | `docs: verified 2026 web developer skills report` | |
-| 9 | `docs: record exercise 3 verification and ai failure audit` | |
+| 1 | `docs: plan exercise 3 mcp server, qa agent, governance and career data` | `fa5d6db` |
+| 2 | `feat: mcp v2 stdio server with structured error frames` | `a9d4226` |
+| 3 | `feat: streamable http transport bound to localhost with origin validation` | `13ca0a7` |
+| 4 | `feat: check_env_leaks and audit_wcag_buttons tools for sprint 3` | `f780d15` |
+| 5 | `feat: bounded qa toolloopagent with approval gate and browser qa servers` | `613ac89` |
+| 6 | `docs: agents.md hierarchy for monorepo packages` | `3d3eae5` |
+| 7 | `ci: github actions verification gates` | `6a1fb23` |
+| 8 | `docs: verified 2026 web developer skills report` | `53f4309` |
+| 9 | `docs: record exercise 3 verification and ai failure audit` | this commit |
