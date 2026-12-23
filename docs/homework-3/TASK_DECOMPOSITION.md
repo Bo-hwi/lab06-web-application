@@ -38,29 +38,30 @@ Data policy: **Man Dan FC is treated as a fictional club.** Every match, table r
 
 | ID | Task | Depends on | Status | Evidence |
 |----|------|------------|--------|----------|
-| T0 | Plan | — | in progress | this file |
-| T1 | Streak and standings domain logic with tests | T0 | todo | |
-| T2 | Tracker route, router, fan reactions | T1 | todo | |
-| T3 | Playwright E2E (written first; expected to expose defects) | T2 | todo | |
-| T4 | Fix defects found by E2E | T3 | todo | |
-| T5 | GitHub Actions quality gate | T4 | todo | |
-| T6 | Sentry error and Web Vitals observability | T2 | todo | |
-| T7 | CORS + deploy config (Vercel, Render) | T5 | todo | |
-| T8 | Deploy, Lighthouse, Sentry evidence, verification and audit | all | todo | |
+| T0 | Plan | — | done | this file |
+| T1 | Streak and standings domain logic with tests | T0 | done | `mandan.test.ts` (15) |
+| T2 | Tracker route, router, fan reactions | T1 | done | `TrackerPage.test.tsx` (6) |
+| T3 | Playwright E2E (written first; expected to expose defects) | T2 | done | red: 6 passed, 1 failed (`label-content-name-mismatch`) |
+| T4 | Fix defects found by E2E | T3 | done | 7 passed |
+| T5 | GitHub Actions quality gate | T4 | done | CI runs green |
+| T6 | Sentry error and Web Vitals observability | T2 | done | `observability.test.tsx` (3) |
+| T7 | CORS + deploy config (Vercel, Render) | T5 | done | `cors.test.ts` (3) |
+| T8 | Deploy, Lighthouse, Sentry evidence, verification and audit | all | partial | deploy and Sentry dashboard `NOT RUN`, see `VERIFICATION.md` |
 
 ## 5. Commit record
 
 | # | Commit message | Hash |
 |---|----------------|------|
-| 1 | `docs: plan homework 3 tracker ci and observability` | |
-| 2 | `feat: man dan fc streak and standings domain logic` | |
-| 3 | `feat: man dan fc crisis tracker route with fan reaction stories` | |
-| 4 | `test: playwright e2e for feed and tracker flows` | |
-| 5 | `fix: use visible text as the verify button name` | |
-| 6 | `ci: github actions quality gate` | |
-| 7 | `feat: sentry error and web vitals observability` | |
-| 8 | `chore: cors and production deploy config` | |
-| 9 | `docs: record homework 3 verification and ai failure audit` | |
+| 1 | `docs: work in progress homework 3 notes` (this plan) | `4e795ac` |
+| 2 | `feat: man dan fc streak and standings domain logic` | `3c1e4d6` |
+| 3 | `feat: man dan fc tracker route with react router 7` | `d03fdd3` |
+| 4 | `test: playwright e2e for feed and tracker with axe wcag gate (red)` | `1387e21` |
+| 4b | `build: pin e2e dev dependencies so the axe gate runs` (audit B3-2) | `9079260` |
+| 5 | `fix: make verify button visible text its accessible name (wcag 2.5.3)` | `3d65b3b` |
+| 6 | `ci: quality gate with typecheck, lint, vitest and playwright axe` | `dd98891` |
+| 7 | `feat: sentry error boundary and browser tracing behind env config` | `ded0f91` |
+| 8 | `feat: cors allow-list and vercel plus render deploy config` | `a00daef` |
+| 9 | `docs: record homework 3 verification and ai failure audit` | this commit |
 
 ## 6. Completion criteria
 

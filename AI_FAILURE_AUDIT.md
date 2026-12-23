@@ -300,5 +300,86 @@ None observed.
 
 ## Homework 3
 
+### (A) Defects in slide sample code
 
-_To be filled during homework 3._
+None reproduced. The slide 32 issues were avoided up front and are listed under (C).
+
+### (B) Observed AI failures in this session
+
+#### B3-1 — AI-written `aria-label` hides the visible text of the Verify button (2026-12-24)
+
+1. **Prompt issued**: homework 1, "Build the evidence post card with Like and Verify toggle buttons, accessible to screen readers."
+2. **Faulty AI output**: the assistant added a descriptive label that does not contain the visible text:
+   ```tsx
+   aria-label={`${verifiedByMe ? 'Remove your verification' : 'Verify evidence'} (${verifyCount} verified)`}
+   >
+     {verifiedByMe ? 'Verified' : 'Verify'} · {verifyCount}
+   ```
+   Playwright + axe at `9079260`:
+   ```
+   ✘  1 [chromium] › specs\feed.spec.ts:34:3 › evidence feed › has no serious or critical WCAG violations (3.5s)
+   +   "label-content-name-mismatch: Elements must have their visible text as part of their accessible name",
+     1 failed
+     6 passed (11.5s)
+   ```
+3. **Root cause**: models treat "add an `aria-label`" as a default accessibility improvement. Here it replaced the visible text "Verify" with a different accessible name, which breaks WCAG 2.5.3 (Label in Name): a voice-control user who says "click Verify" cannot reach the button. The homework 1 Lighthouse runs scored 100 and did not flag it, so the defect stayed hidden until axe ran in E2E.
+4. **Verified manual fix**: removed the `aria-label`; the visible text `Verify (0)` / `Verified (2)` is the name and `aria-pressed` carries the state. Unit tests now query those names. Web `Tests  68 passed (68)`; E2E `7 passed (11.1s)`. Commit: `3d65b3b`.
+
+#### B3-2 — `npm install -w tests/e2e -D …` did not record the dependencies (2026-12-24)
+
+1. **Prompt issued**: "Add the Playwright E2E workspace with axe-core."
+2. **Faulty AI output**: after adding `tests/e2e` to the root `workspaces`, the assistant gave
+   `npm install -w tests/e2e -D @playwright/test@1.66 @axe-core/playwright@4 @types/node@22`. It printed `found 0 vulnerabilities` but wrote no `devDependencies` and left `node_modules/@axe-core` empty:
+   ```
+   specs/helpers.ts:1:24 - error TS2307: Cannot find module '@axe-core/playwright' or its corresponding type declarations.
+   Error: Cannot find package '@axe-core/playwright' imported from ...\tests\e2e\specs\helpers.ts
+   Error: No tests found
+   ```
+   The same command had already failed this way in an earlier session, and the assistant reissued it anyway.
+3. **Root cause**: the install targeted a workspace that was only just added to the root `package.json`; npm did not save to it. Exact npm behaviour not investigated. The process failure is the assistant repeating a command whose earlier failure was known.
+4. **Verified manual fix**: the three dev dependencies were written into `tests/e2e/package.json` with `~` ranges (`~4.14.1`, `~1.66.0`, `~22.20.8`), then a plain `npm install`. `Test-Path node_modules\@axe-core\playwright` → `True`; e2e typecheck clean. Commit: `9079260`. Commit `1387e21` was pushed before this check and is red for this reason, not for WCAG.
+
+#### B3-3 — Browser install did not provide the headless shell Playwright needs (2026-12-24)
+
+1. **Prompt issued**: "Install the browser for the E2E suite."
+2. **Faulty AI output**: `npx playwright install chromium`. The suite then failed in every test:
+   ```
+   Error: browserType.launch: Executable doesn't exist at C:\Users\bbaoh\AppData\Local\ms-playwright\chromium_headless_shell-1260\chrome-headless-shell-win64\chrome-headless-shell.exe
+     7 failed
+   ```
+3. **Root cause**: not confirmed. The install output was not captured, and the same error remained after a second instruction (`npm exec -w tests/e2e -- playwright install chromium`) whose output was not captured either. Playwright 1.66.1 needs revision 1260 of both Chrome for Testing and Chrome Headless Shell; the machine still had revision 1259 from homework 2.
+4. **Verified manual fix**: `npx playwright install chromium chromium-headless-shell` downloaded both:
+   ```
+   Chrome for Testing 161.0.8219.4 (playwright chromium v1260) downloaded to ...\ms-playwright\chromium-1260
+   Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) downloaded to ...\ms-playwright\chromium_headless_shell-1260
+   ```
+   The CI workflow installs both explicitly. CI runs 51411702311, 51413087404 and 51415887748 succeeded. Commit: `dd98891`.
+
+### (C) Anticipated risks, not observed
+
+The slide 32 sample was not run; each risk below was avoided in the design (`docs/homework-3/TASK_DECOMPOSITION.md`, conflicts C1–C5).
+
+#### C3-1 — Slide 32 CI uses Node 20 (2026-12-24)
+
+- **Risk**: Node 20 is end-of-life, and Firebase 13 requires Node >= 24.12, so `npm ci` or the build can fail in CI.
+- **Mitigation**: CI uses Node 26, the same major as local development.
+
+#### C3-2 — Slide 32 CI runs Playwright without a running app (2026-12-24)
+
+- **Risk**: `npx playwright test` with nothing listening on the base URL fails every test.
+- **Mitigation**: `webServer` in `playwright.config.ts` builds the web app and serves it with `vite preview`; API calls are mocked with `page.route`, so CI needs no secrets.
+
+#### C3-3 — Slide 32 sends trace headers to a domain this project does not own (2026-12-24)
+
+- **Risk**: `tracePropagationTargets: [/api\.s3t-lab6\.uit\.edu\.vn/]` would attach `sentry-trace` and `baggage` headers to a third-party host and never to our API.
+- **Mitigation**: targets are `localhost` and the origin of `VITE_API_BASE_URL`; covered by `observability.test.tsx`.
+
+#### C3-4 — Slide 32 manual Web Vitals and 100 % sampling (2026-12-24)
+
+- **Risk**: `Sentry.setMeasurement` outside an active span records nothing, and duplicates what `browserTracingIntegration` already measures; `tracesSampleRate: 1.0` uses up the free quota under heavy traffic.
+- **Mitigation**: built-in browser tracing only; sample rate from `VITE_SENTRY_TRACES_SAMPLE_RATE`, default 0.2.
+
+#### C3-5 — Real club names in sample data (2026-12-24)
+
+- **Risk**: invented results attributed to a real club would be misinformation.
+- **Mitigation**: Man Dan FC and every opponent are fictional; the page and the fixtures say "Fictional sample fixtures", checked by a unit test and E2E.
