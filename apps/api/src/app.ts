@@ -1,5 +1,6 @@
 import express from 'express';
 import type { Express } from 'express';
+import { createCors } from './middleware/cors.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createAuthGuard } from './middleware/verifyFirebaseToken.js';
 import type { VerifyIdToken } from './middleware/verifyFirebaseToken.js';
@@ -16,10 +17,13 @@ export interface AppDeps {
   cloudinary: CloudinaryConfig;
   uploadAvatar: UploadAvatar;
   publishPost?: PublishPost;
+  /** Web origins allowed to call the API from a browser (CLIENT_ORIGIN, comma-separated). */
+  allowedOrigins?: readonly string[];
 }
 
 export function createApp(deps: AppDeps): Express {
   const app = express();
+  app.use(createCors(deps.allowedOrigins ?? []));
   app.use(express.json({ limit: '100kb' }));
 
   const requireAuth = createAuthGuard(deps.verifyIdToken);

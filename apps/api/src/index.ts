@@ -12,6 +12,10 @@ function requireEnv(name: string): string {
 }
 
 const port = Number(process.env['PORT'] ?? 3000);
+const allowedOrigins = (process.env['CLIENT_ORIGIN'] ?? 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 const mongoUri = requireEnv('MONGODB_URI');
 const verifyIdToken = createFirebaseVerifier(requireEnv('FIREBASE_SERVICE_ACCOUNT_BASE64'));
 const cloudinaryConfig: CloudinaryConfig = {
@@ -38,6 +42,7 @@ createApp({
   cloudinary: cloudinaryConfig,
   uploadAvatar: createCloudinaryAvatarUploader(cloudinaryConfig),
   publishPost,
+  allowedOrigins,
 }).listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
 });
