@@ -1,4 +1,4 @@
-﻿import { useId, useState } from 'react';
+import { useId, useState } from 'react';
 import type { Post } from '../types/post';
 
 export interface EvidencePostCardProps {
@@ -59,14 +59,14 @@ export function EvidencePostCard({ post, currentUid, verifyPending, onVerify }: 
         <button type="button" aria-pressed={liked} onClick={() => setLiked((value) => !value)}>
           {liked ? 'Liked' : 'Like'}
         </button>
+        {/* The visible text is the accessible name (WCAG 2.5.3 Label in Name); aria-pressed carries the state. */}
         <button
           type="button"
           aria-pressed={verifiedByMe}
-          aria-label={`${verifiedByMe ? 'Remove your verification' : 'Verify evidence'} (${verifyCount} verified)`}
           disabled={currentUid === null || verifyPending}
           onClick={() => onVerify(post)}
         >
-          {verifiedByMe ? 'Verified' : 'Verify'} · {verifyCount}
+          {verifiedByMe ? 'Verified' : 'Verify'} ({verifyCount})
         </button>
         <button type="button" aria-label={`Share evidence from ${post.username}`} onClick={() => void handleShare()}>
           Share

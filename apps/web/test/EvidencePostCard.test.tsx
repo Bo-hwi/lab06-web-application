@@ -1,4 +1,4 @@
-﻿import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EvidencePostCard } from '../src/components/EvidencePostCard';
@@ -32,7 +32,7 @@ describe('EvidencePostCard', () => {
     const post = makePost({ verifiedBy: ['uid-alice', 'uid-bob'] });
     render(<EvidencePostCard post={post} currentUid="uid-alice" verifyPending={false} onVerify={() => {}} />);
 
-    const verify = screen.getByRole('button', { name: /Remove your verification \(2 verified\)/ });
+    const verify = screen.getByRole('button', { name: 'Verified (2)' });
     expect(verify.getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -44,10 +44,10 @@ describe('EvidencePostCard', () => {
     const { rerender } = render(
       <EvidencePostCard post={post} currentUid={null} verifyPending={false} onVerify={onVerify} />,
     );
-    expect((screen.getByRole('button', { name: /Verify evidence/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Verify (0)' }) as HTMLButtonElement).disabled).toBe(true);
 
     rerender(<EvidencePostCard post={post} currentUid="uid-bob" verifyPending={false} onVerify={onVerify} />);
-    await user.click(screen.getByRole('button', { name: /Verify evidence/ }));
+    await user.click(screen.getByRole('button', { name: 'Verify (0)' }));
     expect(onVerify).toHaveBeenCalledWith(post);
   });
 });
