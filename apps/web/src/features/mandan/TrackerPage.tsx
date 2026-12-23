@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { DevErrorButton } from '../../components/DevErrorButton';
 import { StoriesStrip } from '../../components/StoriesStrip';
 import { TRACKED_TEAM, currentTable, fanStories, matches, previousTable } from './fixtures';
 import { positionDelta, rankTable, secondFromBottom } from './standings';
@@ -106,6 +107,8 @@ export function TrackerPage() {
       </section>
 
       <StoriesStrip title="Fan reactions" stories={fanStories} />
+
+      {import.meta.env.DEV && <DevErrorButton />}
     </main>
   );
 }

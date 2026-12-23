@@ -8,6 +8,9 @@ const EnvSchema = z.object({
   VITE_FIREBASE_APP_ID: z.string().optional(),
   VITE_PUSHER_KEY: z.string().optional(),
   VITE_PUSHER_CLUSTER: z.string().optional(),
+  VITE_SENTRY_DSN: z.string().optional(),
+  VITE_SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.2),
+  MODE: z.string().default('development'),
 });
 
 const env = EnvSchema.parse(import.meta.env);
@@ -45,4 +48,22 @@ export interface PusherClientConfig {
 export function readPusherConfig(): PusherClientConfig | null {
   if (!env.VITE_PUSHER_KEY || !env.VITE_PUSHER_CLUSTER) return null;
   return { key: env.VITE_PUSHER_KEY, cluster: env.VITE_PUSHER_CLUSTER };
+}
+
+export interface ObservabilityConfig {
+  dsn: string;
+  environment: string;
+  tracesSampleRate: number;
+  apiBaseUrl: string;
+}
+
+/** Returns null when no DSN is set: Sentry stays off in tests, CI and local runs without a project. */
+export function readObservabilityConfig(): ObservabilityConfig | null {
+  if (!env.VITE_SENTRY_DSN) return null;
+  return {
+    dsn: env.VITE_SENTRY_DSN,
+    environment: env.MODE,
+    tracesSampleRate: env.VITE_SENTRY_TRACES_SAMPLE_RATE,
+    apiBaseUrl,
+  };
 }
