@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { BrowserRouter } from 'react-router';
+import { Root } from './Root';
 import { readPusherConfig } from './lib/env';
 import { createFirebaseAuthClient } from './lib/firebaseAuthClient';
 import './styles.css';
@@ -14,6 +15,8 @@ const authClient = createFirebaseAuthClient();
 
 createRoot(container).render(
   <StrictMode>
-    <App authClient={authClient} realtime={readPusherConfig()} />
+    <BrowserRouter>
+      <Root authClient={authClient} realtime={readPusherConfig()} />
+    </BrowserRouter>
   </StrictMode>,
 );
