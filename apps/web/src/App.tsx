@@ -72,6 +72,7 @@ export function App({ authClient, realtime = null, submissionStore = null }: App
 
         <EvidenceUploadForm
           authClient={authClient}
+          uid={currentUid}
           username={auth.user?.displayName ?? null}
           dispatch={dispatch}
           store={submissionStore}

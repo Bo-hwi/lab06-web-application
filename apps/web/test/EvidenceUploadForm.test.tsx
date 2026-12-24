@@ -79,7 +79,7 @@ function setup(options: { signStatus?: number } = {}) {
   });
   vi.stubGlobal('fetch', fetchMock);
 
-  render(<EvidenceUploadForm authClient={fake.client} username="Alice" dispatch={dispatch} />);
+  render(<EvidenceUploadForm authClient={fake.client} uid="uid-alice" username="Alice" dispatch={dispatch} />);
 
   async function fillAndSubmit(file: File, caption = 'Scoreboard photo') {
     await user.upload(screen.getByLabelText(/Image \(JPEG, PNG or WebP/), file);
@@ -176,7 +176,7 @@ describe('EvidenceUploadForm', () => {
   it('disables the form when signed out', () => {
     vi.stubGlobal('fetch', vi.fn());
     const fake = createFakeAuthClient();
-    render(<EvidenceUploadForm authClient={fake.client} username={null} dispatch={vi.fn()} />);
+    render(<EvidenceUploadForm authClient={fake.client} uid={null} username={null} dispatch={vi.fn()} />);
 
     expect((screen.getByRole('button', { name: 'Post evidence' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByLabelText('Caption') as HTMLTextAreaElement).disabled).toBe(true);

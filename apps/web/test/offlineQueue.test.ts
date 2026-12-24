@@ -6,6 +6,7 @@ import type { QueuedSubmission, SubmissionStore } from '../src/lib/offlineQueue'
 function submission(id: string, queuedAt: number, reason: QueuedSubmission['reason'] = 'offline'): QueuedSubmission {
   return {
     clientRequestId: id,
+    uid: 'uid-alice',
     caption: `SAMPLE ${id}`,
     username: 'Alice',
     mimeType: 'image/png',

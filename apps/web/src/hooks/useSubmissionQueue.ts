@@ -5,6 +5,7 @@ import { isNetworkFailure } from '../lib/networkError';
 import type { QueuedSubmission, SubmissionStore } from '../lib/offlineQueue';
 import { sendSubmission } from '../lib/sendSubmission';
 import type { FeedAction } from '../state/feedReducer';
+import type { Post } from '../types/post';
 
 export interface SubmissionQueue {
   retry: (clientRequestId: string) => Promise<void>;
@@ -35,6 +36,12 @@ export function useSubmissionQueue(
 ): SubmissionQueue {
   const previews = useRef(new Map<string, string>());
   const inFlight = useRef(new Set<string>());
+  // A ref, so a user change does not recreate the callbacks and restore every card again.
+  const uidRef = useRef(signedInUid);
+  // Declared first: the effects below read the ref in the same commit.
+  useEffect(() => {
+    uidRef.current = signedInUid;
+  }, [signedInUid]);
 
   const forgetPreview = useCallback((clientRequestId: string) => {
     const url = previews.current.get(clientRequestId);
@@ -43,32 +50,43 @@ export function useSubmissionQueue(
   }, []);
 
   const send = useCallback(
-    async (item: QueuedSubmission) => {
-      if (!store || inFlight.current.has(item.clientRequestId)) return;
-      const token = await authClient.getIdToken();
-      if (!token) return; // Signed out: keep it queued until the user signs in again.
-
-      inFlight.current.add(item.clientRequestId);
-      dispatch({ type: 'OPTIMISTIC_RETRYING', clientRequestId: item.clientRequestId });
+    async (queued: QueuedSubmission) => {
+      const { clientRequestId } = queued;
+      if (!store || inFlight.current.has(clientRequestId) || queued.uid !== uidRef.current) return;
+      // Claim before the first await: a flush on mount and a flush on sign-in run at the same time.
+      inFlight.current.add(clientRequestId);
       try {
-        const post = await sendSubmission(
-          { clientRequestId: item.clientRequestId, caption: item.caption, file: toFile(item) },
-          token,
-        );
-        await store.remove(item.clientRequestId);
-        dispatch({ type: 'OPTIMISTIC_CONFIRMED', clientRequestId: item.clientRequestId, post });
-        forgetPreview(item.clientRequestId);
-      } catch (err) {
-        if (isNetworkFailure(err)) {
-          await store.put({ ...item, reason: 'offline' });
-          dispatch({ type: 'OPTIMISTIC_QUEUED', clientRequestId: item.clientRequestId });
-        } else {
+        const token = await authClient.getIdToken();
+        if (!token || queued.uid !== uidRef.current) return; // Signed out or switched user: keep it for its author.
+
+        // The caller's list may be stale: another flush may have sent this item, or the user discarded it.
+        const item = (await store.list()).find((entry) => entry.clientRequestId === clientRequestId);
+        if (!item) return;
+
+        dispatch({ type: 'OPTIMISTIC_RETRYING', clientRequestId });
+        let post: Post;
+        try {
+          post = await sendSubmission({ clientRequestId, caption: item.caption, file: toFile(item) }, token);
+        } catch (err) {
+          const offline = isNetworkFailure(err);
           const error = err instanceof Error ? err.message : 'Upload failed.';
-          await store.put({ ...item, reason: 'failed', error });
-          dispatch({ type: 'OPTIMISTIC_FAILED', clientRequestId: item.clientRequestId, error });
+          // If this write fails, the copy already in the store stays valid; the card must still leave "Posting…".
+          await store
+            .put(offline ? { ...item, reason: 'offline' } : { ...item, reason: 'failed', error })
+            .catch(() => {});
+          dispatch(
+            offline
+              ? { type: 'OPTIMISTIC_QUEUED', clientRequestId }
+              : { type: 'OPTIMISTIC_FAILED', clientRequestId, error },
+          );
+          return;
         }
+        // The post is saved. If this delete fails, a later resend gets the same post back (unique clientRequestId).
+        await store.remove(clientRequestId).catch(() => {});
+        dispatch({ type: 'OPTIMISTIC_CONFIRMED', clientRequestId, post });
+        forgetPreview(clientRequestId);
       } finally {
-        inFlight.current.delete(item.clientRequestId);
+        inFlight.current.delete(clientRequestId);
       }
     },
     [authClient, dispatch, forgetPreview, store],
@@ -124,9 +142,12 @@ export function useSubmissionQueue(
     async (clientRequestId: string) => {
       if (!store) return;
       const item = (await store.list()).find((entry) => entry.clientRequestId === clientRequestId);
-      if (item) await send(item);
+      const refuse = (error: string) => dispatch({ type: 'OPTIMISTIC_FAILED', clientRequestId, error });
+      if (!item) return refuse('This post is not saved on this device. Submit the form again.');
+      if (item.uid !== uidRef.current) return refuse(`Sign in as ${item.username} to send this post.`);
+      await send(item);
     },
-    [send, store],
+    [dispatch, send, store],
   );
 
   const discard = useCallback(

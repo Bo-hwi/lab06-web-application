@@ -4,6 +4,8 @@
  */
 export interface QueuedSubmission {
   clientRequestId: string;
+  /** The author. The device may be shared, so a submission is only ever sent with this user's token. */
+  uid: string;
   caption: string;
   username: string;
   mimeType: string;

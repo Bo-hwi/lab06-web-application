@@ -10,6 +10,7 @@ import type { FeedAction } from '../state/feedReducer';
 
 export interface EvidenceUploadFormProps {
   authClient: AuthClient;
+  uid: string | null;
   username: string | null;
   dispatch: Dispatch<FeedAction>;
   /** Where unsent submissions are kept. Without a store, a failed post is shown as failed but not kept. */
@@ -32,7 +33,7 @@ function readBytes(file: Blob): Promise<ArrayBuffer> {
   return typeof file.arrayBuffer === 'function' ? file.arrayBuffer() : new Response(file).arrayBuffer();
 }
 
-export function EvidenceUploadForm({ authClient, username, dispatch, store = null }: EvidenceUploadFormProps) {
+export function EvidenceUploadForm({ authClient, uid, username, dispatch, store = null }: EvidenceUploadFormProps) {
   const headingId = useId();
   const fileId = useId();
   const captionId = useId();
@@ -79,7 +80,7 @@ export function EvidenceUploadForm({ authClient, username, dispatch, store = nul
     submittingRef.current = true;
     try {
       const token = await authClient.getIdToken();
-      if (!token || !username) {
+      if (!token || !uid || !username) {
         setError('Sign in to post evidence.');
         return;
       }
@@ -104,19 +105,26 @@ export function EvidenceUploadForm({ authClient, username, dispatch, store = nul
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Upload failed.';
         const offline = isNetworkFailure(err);
+        let stored = false;
         if (store) {
-          await store.put({
-            clientRequestId,
-            caption: trimmedCaption,
-            username,
-            mimeType: file.type,
-            bytes: await readBytes(file),
-            queuedAt: Date.now(),
-            reason: offline ? 'offline' : 'failed',
-            ...(offline ? {} : { error: message }),
-          });
+          try {
+            await store.put({
+              clientRequestId,
+              uid,
+              caption: trimmedCaption,
+              username,
+              mimeType: file.type,
+              bytes: await readBytes(file),
+              queuedAt: Date.now(),
+              reason: offline ? 'offline' : 'failed',
+              ...(offline ? {} : { error: message }),
+            });
+            stored = true;
+          } catch {
+            // Quota or private mode: nothing was kept, so fall through to "failed" and leave the form filled in.
+          }
         }
-        if (offline && store) {
+        if (offline && stored) {
           dispatch({ type: 'OPTIMISTIC_QUEUED', clientRequestId });
           setNotice('You are offline. The post is saved on this device and will be sent when you are back online.');
           resetForm();

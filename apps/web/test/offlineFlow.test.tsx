@@ -116,6 +116,7 @@ describe('offline queue (bonus A1)', () => {
     const store = createMemoryStore();
     await store.put({
       clientRequestId: 'req-failed',
+      uid: 'uid-alice',
       caption: 'Refused photo',
       username: 'Alice',
       mimeType: 'image/png',
@@ -150,7 +151,9 @@ describe('double submit (bonus A1)', () => {
     const user = userEvent.setup();
     const fake = createFakeAuthClient({ uid: 'uid-alice', displayName: 'Alice' });
 
-    const { container } = render(<EvidenceUploadForm authClient={fake.client} username="Alice" dispatch={dispatch} />);
+    const { container } = render(
+      <EvidenceUploadForm authClient={fake.client} uid="uid-alice" username="Alice" dispatch={dispatch} />,
+    );
     await user.upload(screen.getByLabelText(/Image \(JPEG, PNG or WebP/), pngFile());
     await user.type(screen.getByLabelText('Caption'), 'Burst');
 
