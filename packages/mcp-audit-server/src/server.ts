@@ -19,7 +19,12 @@ function ok<T extends Record<string, unknown>>(result: T) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(result) }], structuredContent: result };
 }
 
-export function createAuditServer(repoRoot: string): McpServer {
+export interface AuditServerOptions {
+  /** Leaves out every mutating tool. Used by the HTTP endpoint, whose caller is not a person at a terminal. */
+  readOnly?: boolean;
+}
+
+export function createAuditServer(repoRoot: string, { readOnly = false }: AuditServerOptions = {}): McpServer {
   const server = new McpServer({ name: 'mcp-audit-server', version: '1.0.0' });
 
   server.registerTool(
@@ -75,6 +80,8 @@ export function createAuditServer(repoRoot: string): McpServer {
       }
     },
   );
+
+  if (readOnly) return server;
 
   server.registerTool(
     'propose_a11y_patch',

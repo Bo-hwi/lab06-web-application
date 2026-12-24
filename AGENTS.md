@@ -78,6 +78,8 @@ Rules:
 
 - The QA agent (`src/agent/qaAgent.ts`) uses `stopWhen: isStepCount(15)` and `toolApproval: { propose_a11y_patch: 'user-approval' }`. Do not remove either.
 - Patches are applied by a human: `git apply --check <patch>` then `git apply <patch>`. `.agent-patches/` is gitignored.
+- The HTTP endpoint (`src/http.ts`, `POST /mcp`) is stateless, serves protocol 2026-07-28 only, binds to loopback and never registers a mutating tool. Keep the Origin and Host checks in front of it.
+- The PR reviewer (`src/review/`, workflow `pr-review.yml`) only comments: no `contents: write`, no fork pull requests, at most 6 model rounds.
 - stdout is reserved for JSON-RPC frames. Use `console.error` for all logs in the server.
 - Expected tool failures return `isError: true` with a message; never `process.exit` from a tool.
 
@@ -87,6 +89,8 @@ Run:
 npm test -w packages/mcp-audit-server
 npm run dev -w packages/mcp-audit-server          # stdio server for an MCP host
 npm run agent -w packages/mcp-audit-server        # needs GOOGLE_GENERATIVE_AI_API_KEY
+npm run dev:http -w packages/mcp-audit-server     # POST http://127.0.0.1:3333/mcp
+npm run review:pr -w packages/mcp-audit-server    # prints the PR review (dry run)
 ```
 
 ## Commit and PR rules

@@ -1,0 +1,51 @@
+name: PR review
+
+on:
+  pull_request:
+
+# Read the code and comment on the pull request. No contents: write, so the bot cannot push or merge.
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Fork pull requests run untrusted code: they never get this job, its token or the Gemini key.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium chromium-headless-shell
+
+      - name: Build and serve the preview
+        run: |
+          npm run build -w apps/web
+          npm run preview -w apps/web -- --port 4173 --strictPort &
+          timeout 30 bash -c 'until curl -sf -o /dev/null http://localhost:4173; do sleep 1; done'
+
+      - name: Review through the MCP endpoint and comment
+        run: npm run review:pr -w packages/mcp-audit-server
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          PREVIEW_URLS: http://localhost:4173/,http://localhost:4173/man-dan
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          QA_AGENT_MODEL: ${{ vars.QA_AGENT_MODEL }}
