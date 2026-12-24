@@ -1,10 +1,10 @@
 /**
- * Local demo only: starts an in-memory MongoDB, points MONGODB_URI at it, then boots the normal server.
+ * Local demo only: starts an in-memory MongoDB (a replica set, which change streams need), points MONGODB_URI at it, then boots the normal server.
  * Data is lost when the process stops. Production uses src/index.ts with a real MONGODB_URI.
  */
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
-const mongo = await MongoMemoryServer.create();
+const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 process.env['MONGODB_URI'] = mongo.getUri();
 console.log('In-memory MongoDB started (data is not persisted)');
 

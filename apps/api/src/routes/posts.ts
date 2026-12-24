@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { RequestHandler } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { HttpError } from '../middleware/httpError.js';
+import { HttpError, isDuplicateKeyError } from '../middleware/httpError.js';
 import { PostModel, toPostDto } from '../models/Post.js';
 import type { PostRecord } from '../models/Post.js';
 import type { PublishPost } from '../realtime.js';
@@ -28,10 +28,6 @@ function isOwnEvidenceUrl(mediaUrl: string, cloudName: string, uid: string): boo
     url.pathname.startsWith(`/${cloudName}/image/upload/`) &&
     url.pathname.includes(`/evidence-feed/${uid}/`)
   );
-}
-
-function isDuplicateKeyError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
 }
 
 export function createPostsRouter(requireAuth: RequestHandler, options: PostsRouterOptions): Router {

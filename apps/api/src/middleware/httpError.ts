@@ -7,3 +7,8 @@ export class HttpError extends Error {
     this.status = status;
   }
 }
+
+/** MongoDB E11000: a unique index refused the write. */
+export function isDuplicateKeyError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
+}

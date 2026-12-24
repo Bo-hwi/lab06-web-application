@@ -4,7 +4,8 @@ import { createCloudinaryAvatarUploader } from './cloudinaryAvatar.js';
 import { createFirebaseVerifier } from './firebase.js';
 import { createPostgresClient } from './rbac/postgres.js';
 import { createRbacService } from './rbac/rbacService.js';
-import { createPusherPublisher, noopPublisher } from './realtime.js';
+import { createPusherPublishers } from './realtime.js';
+import { watchTallies } from './tallyStream.js';
 import type { CloudinaryConfig } from './routes/media.js';
 
 function requireEnv(name: string): string {
@@ -30,11 +31,11 @@ const pusherAppId = process.env['PUSHER_APP_ID'];
 const pusherKey = process.env['PUSHER_KEY'];
 const pusherSecret = process.env['PUSHER_SECRET'];
 const pusherCluster = process.env['PUSHER_CLUSTER'];
-const publishPost =
+const publishers =
   pusherAppId && pusherKey && pusherSecret && pusherCluster
-    ? createPusherPublisher({ appId: pusherAppId, key: pusherKey, secret: pusherSecret, cluster: pusherCluster })
-    : noopPublisher;
-if (publishPost === noopPublisher) console.warn('PUSHER_* not set: realtime broadcasts are disabled');
+    ? createPusherPublishers({ appId: pusherAppId, key: pusherKey, secret: pusherSecret, cluster: pusherCluster })
+    : null;
+if (!publishers) console.warn('PUSHER_* not set: realtime broadcasts are disabled');
 
 const databaseUrl = process.env['DATABASE_URL'];
 const rbac = databaseUrl ? createRbacService(createPostgresClient(databaseUrl)) : undefined;
@@ -42,12 +43,13 @@ if (!rbac) console.warn('DATABASE_URL not set: the admin role and audit routes a
 
 await mongoose.connect(mongoUri);
 console.log('MongoDB connected');
+if (publishers) watchTallies(publishers.publishTally);
 
 createApp({
   verifyIdToken,
   cloudinary: cloudinaryConfig,
   uploadAvatar: createCloudinaryAvatarUploader(cloudinaryConfig),
-  publishPost,
+  ...(publishers ? { publishPost: publishers.publishPost } : {}),
   allowedOrigins,
   ...(rbac ? { rbac } : {}),
 }).listen(port, () => {
