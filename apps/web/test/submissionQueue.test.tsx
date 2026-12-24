@@ -102,4 +102,39 @@ describe('submission queue', () => {
     expect(screen.queryByText('Posting…')).toBeNull();
     expect((screen.getByLabelText('Caption') as HTMLInputElement).value).toBe('Quota photo');
   });
+
+  it('shows a waiting card even when the feed cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'Bad gateway' }, 502)));
+    const store = createMemoryStore();
+    await store.put({ ...queuedByAlice, reason: 'failed', error: 'Refused' });
+    const fake = createFakeAuthClient({ uid: 'uid-alice', displayName: 'Alice' });
+    render(<App authClient={fake.client} submissionStore={store} />);
+
+    expect(await screen.findByText(/Could not load the feed/)).toBeTruthy();
+    expect(await screen.findByText('Not posted')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it('clears the offline message when the browser is back online', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/api/v2/posts')) return jsonResponse([]);
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    const user = userEvent.setup();
+    const fake = createFakeAuthClient({ uid: 'uid-alice', displayName: 'Alice' });
+    render(<App authClient={fake.client} submissionStore={createMemoryStore()} />);
+    const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'evidence.png', { type: 'image/png' });
+    await user.upload(screen.getByLabelText(/Image \(JPEG, PNG or WebP/), file);
+    await user.type(screen.getByLabelText('Caption'), 'SAMPLE');
+    await user.click(screen.getByRole('button', { name: 'Post evidence' }));
+    expect(await screen.findByText(/You are offline/)).toBeTruthy();
+
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(screen.queryByText(/You are offline/)).toBeNull());
+  });
 });

@@ -49,6 +49,9 @@ export function App({ authClient, realtime = null, submissionStore = null }: App
     }
   }
 
+  // Unsent cards live on this device, so they must stay visible while the feed is loading or unavailable.
+  const showStream = feed.status === 'ready' || feed.posts.length > 0 || feed.pending.length > 0;
+
   return (
     <>
       <header className="app-header">
@@ -88,7 +91,7 @@ export function App({ authClient, realtime = null, submissionStore = null }: App
           </p>
           {feed.status === 'loading' && <p>Loading evidence…</p>}
           {feed.status === 'error' && <p role="alert">Could not load the feed: {feed.error}</p>}
-          {feed.status === 'ready' && (
+          {showStream && (
             <PostStream
               posts={feed.posts}
               pending={feed.pending}

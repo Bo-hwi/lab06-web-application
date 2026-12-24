@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Dispatch, FormEvent } from 'react';
 import type { AuthClient } from '../lib/authClient';
 import { isNetworkFailure } from '../lib/networkError';
@@ -49,6 +49,13 @@ export function EvidenceUploadForm({ authClient, uid, username, dispatch, store 
 
   const busy = phase !== 'idle';
   const signedIn = username !== null;
+
+  // The queue sends the post on this event, so the offline message is no longer true.
+  useEffect(() => {
+    const clearNotice = () => setNotice('');
+    window.addEventListener('online', clearNotice);
+    return () => window.removeEventListener('online', clearNotice);
+  }, []);
 
   function resetForm() {
     formRef.current?.reset();
