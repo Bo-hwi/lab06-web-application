@@ -2,6 +2,7 @@ import express from 'express';
 import type { Express } from 'express';
 import { createCors } from './middleware/cors.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import { createAuthGuard } from './middleware/verifyFirebaseToken.js';
 import type { VerifyIdToken } from './middleware/verifyFirebaseToken.js';
 import { createAvatarRouter } from './routes/avatar.js';
@@ -23,6 +24,8 @@ export interface AppDeps {
 
 export function createApp(deps: AppDeps): Express {
   const app = express();
+  // First, so that preflights, which createCors answers itself, carry the headers too.
+  app.use(securityHeaders);
   app.use(createCors(deps.allowedOrigins ?? []));
   app.use(express.json({ limit: '100kb' }));
 
