@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { SessionProvider } from '../src/state/session';
 import { createFakeAuthClient, jsonResponse, makePost } from './fixtures';
 
 const fake = vi.hoisted(() => {
@@ -48,7 +49,7 @@ function latestPusher() {
 async function renderFeed(options: { signedIn?: boolean } = {}) {
   vi.stubGlobal('fetch', vi.fn(async () => jsonResponse([])));
   const auth = createFakeAuthClient(options.signedIn ? { uid: 'uid-alice', displayName: 'Alice' } : null);
-  const view = render(<App authClient={auth.client} realtime={REALTIME} />);
+  const view = render(<SessionProvider authClient={auth.client} realtime={REALTIME}><App /></SessionProvider>);
   await screen.findByText('No evidence posts yet.');
   return view;
 }
@@ -136,7 +137,7 @@ describe('usePusherDelta', () => {
   it('does not connect when realtime is not configured', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse([])));
     const auth = createFakeAuthClient();
-    render(<App authClient={auth.client} realtime={null} />);
+    render(<SessionProvider authClient={auth.client} realtime={null}><App /></SessionProvider>);
     await screen.findByText('No evidence posts yet.');
 
     expect(fake.FakePusher.instances).toHaveLength(0);

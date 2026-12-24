@@ -38,12 +38,16 @@ test.describe('Vercel security headers', () => {
     expect(headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
   });
 
-  for (const path of ['/', '/man-dan']) {
+  for (const path of ['/', '/man-dan', '/dossier/himass', '/reels']) {
     test(`${path} works with the policy enforced`, async ({ page }) => {
       const violations = await enforcePolicy(page);
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       if (path === '/') await expect(page.getByRole('img', { name: 'SAMPLE scoreboard photo' })).toBeVisible();
+      if (path === '/reels') {
+        // Readable metadata proves that the policy lets the clip load.
+        await expect.poll(() => page.locator('video').first().evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(0);
+      }
       expect(violations).toEqual([]);
     });
   }

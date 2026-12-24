@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { SessionProvider } from '../src/state/session';
 import { EvidenceUploadForm } from '../src/components/EvidenceUploadForm';
 import { createMemoryStore } from '../src/lib/offlineQueue';
 import type { FeedAction } from '../src/state/feedReducer';
@@ -89,7 +90,7 @@ describe('offline queue (bonus A1)', () => {
     const user = userEvent.setup();
     const fake = createFakeAuthClient({ uid: 'uid-alice', displayName: 'Alice' });
 
-    render(<App authClient={fake.client} submissionStore={store} />);
+    render(<SessionProvider authClient={fake.client}><App submissionStore={store} /></SessionProvider>);
     await screen.findByText('No evidence posts yet.');
 
     await user.upload(screen.getByLabelText(/Image \(JPEG, PNG or WebP/), pngFile());
@@ -128,7 +129,7 @@ describe('offline queue (bonus A1)', () => {
     const user = userEvent.setup();
     const fake = createFakeAuthClient({ uid: 'uid-alice', displayName: 'Alice' });
 
-    render(<App authClient={fake.client} submissionStore={store} />);
+    render(<SessionProvider authClient={fake.client}><App submissionStore={store} /></SessionProvider>);
 
     expect(await screen.findByText('Not posted')).toBeTruthy();
     expect(screen.getByText('Image upload failed with status 400')).toBeTruthy();

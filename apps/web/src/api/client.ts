@@ -2,6 +2,8 @@ import { apiBaseUrl } from '../lib/env';
 import { z } from 'zod';
 import { PostListSchema, PostSchema } from '../types/post';
 import type { Post } from '../types/post';
+import { TallyListSchema, TallySchema, VoteSchema } from '../types/tally';
+import type { Reaction, Tally, Vote } from '../types/tally';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -79,4 +81,36 @@ export async function createPost(input: CreatePostInput, idToken: string): Promi
   });
   if (!res.ok) throw await readError(res);
   return PostSchema.parse(await res.json());
+}
+
+export async function fetchPetition(signal?: AbortSignal): Promise<Tally[]> {
+  const res = await fetch(`${apiBaseUrl}/api/v2/petition`, signal ? { signal } : {});
+  if (!res.ok) throw await readError(res);
+  return [TallySchema.parse(await res.json())];
+}
+
+export async function signPetition(idToken: string, signal?: AbortSignal): Promise<Vote> {
+  const res = await fetch(`${apiBaseUrl}/api/v2/petition/sign`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${idToken}` },
+    ...(signal ? { signal } : {}),
+  });
+  if (!res.ok) throw await readError(res);
+  return VoteSchema.parse(await res.json());
+}
+
+export async function fetchReactions(matchId: string, signal?: AbortSignal): Promise<Tally[]> {
+  const res = await fetch(`${apiBaseUrl}/api/v2/matchdays/${encodeURIComponent(matchId)}/reactions`, signal ? { signal } : {});
+  if (!res.ok) throw await readError(res);
+  return TallyListSchema.parse(await res.json());
+}
+
+export async function sendReaction(matchId: string, kind: Reaction, idToken: string): Promise<Vote> {
+  const res = await fetch(`${apiBaseUrl}/api/v2/matchdays/${encodeURIComponent(matchId)}/reactions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ kind }),
+  });
+  if (!res.ok) throw await readError(res);
+  return VoteSchema.parse(await res.json());
 }

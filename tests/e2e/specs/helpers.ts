@@ -34,6 +34,12 @@ export const SAMPLE_POSTS = [
 
 export async function mockApi(page: Page, posts: unknown[] = SAMPLE_POSTS): Promise<void> {
   await page.route('**/api/v2/posts', (route) => route.fulfill({ json: posts }));
+  await page.route('**/api/v2/petition', (route) => route.fulfill({ json: { key: 'petition', count: 41 } }));
+  await page.route('**/api/v2/matchdays/*/reactions', (route) =>
+    route.fulfill({
+      json: ['proud', 'gutted', 'angry', 'hopeful'].map((kind) => ({ key: `reaction:md-10:${kind}`, count: 3 })),
+    }),
+  );
   await page.route('https://res.cloudinary.com/**', (route) => route.fulfill({ body: PIXEL, contentType: 'image/png' }));
 }
 

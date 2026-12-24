@@ -77,7 +77,35 @@ const PAGES: Array<[string, (page: Page) => Promise<void>]> = [
   [
     'tracker',
     async (page) => {
+      await mockApi(page);
       await page.goto('/man-dan');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    },
+  ],
+  [
+    'dossier',
+    async (page) => {
+      await mockApi(page);
+      await page.goto('/dossier/himass');
+      await expect(page.getByText('41')).toBeVisible();
+    },
+  ],
+  [
+    'dossier on a phone with the drawer open',
+    async (page) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await mockApi(page);
+      await page.goto('/dossier/himass');
+      await page.getByRole('button', { name: 'All dossiers' }).click();
+      await expect(page.getByRole('link', { name: 'TanVuu' })).toBeInViewport({ ratio: 1 });
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    },
+  ],
+  [
+    'reels',
+    async (page) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/reels');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     },
   ],

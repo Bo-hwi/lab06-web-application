@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { DevErrorButton } from '../../components/DevErrorButton';
 import { StoriesStrip } from '../../components/StoriesStrip';
+import { FanReactions } from './FanReactions';
 import { TRACKED_TEAM, currentTable, fanStories, matches, previousTable } from './fixtures';
 import { positionDelta, rankTable, secondFromBottom } from './standings';
 import { currentLosingStreak, longestLosingStreak, playedInOrder, resultOf } from './streak';
@@ -24,6 +25,7 @@ export function TrackerPage() {
   const ranked = rankTable(currentTable);
   const danger = secondFromBottom(currentTable);
   const recent = playedInOrder(matches).toReversed().slice(0, 5);
+  const latest = recent[0];
   const postponed = matches.filter((match) => match.status === 'postponed');
 
   return (
@@ -105,6 +107,8 @@ export function TrackerPage() {
           </table>
         </div>
       </section>
+
+      {latest && <FanReactions matchId={latest.id} opponent={latest.opponent} />}
 
       <StoriesStrip title="Fan reactions" stories={fanStories} />
 

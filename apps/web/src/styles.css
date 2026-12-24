@@ -237,7 +237,8 @@ a {
   margin: 0 auto;
   padding: 0.75rem 1rem 0;
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0 1rem;
 }
 
 .site-nav a {
@@ -315,6 +316,130 @@ a {
 .tracker__badge {
   color: #b91c1c;
   font-weight: 700;
+}
+
+.dossier__layout {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+}
+
+.dossier__drawer {
+  position: absolute;
+  top: 3.5rem;
+  left: 0;
+  z-index: 1;
+  width: 14rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  transform: translateX(-110%);
+  visibility: hidden;
+  transition:
+    transform 0.2s,
+    visibility 0.2s;
+}
+
+.dossier__drawer[data-open='true'] {
+  transform: none;
+  visibility: visible;
+}
+
+.dossier__drawer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dossier__drawer a,
+.dossier__events a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.dossier__drawer a[aria-current='page'] {
+  font-weight: 700;
+}
+
+.dossier__content {
+  padding: 4px;
+}
+
+@container (min-width: 36rem) {
+  .dossier__toggle {
+    display: none;
+  }
+
+  .dossier__drawer {
+    position: static;
+    float: left;
+    width: 9rem;
+    transform: none;
+    visibility: visible;
+  }
+
+  .dossier__content {
+    margin-left: 10rem;
+  }
+}
+
+.petition__count {
+  font-size: 2rem;
+}
+
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.reel__stage {
+  position: relative;
+  width: min(100%, 22rem);
+  margin-bottom: 0.5rem;
+}
+
+.reel__stage video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: 0.75rem;
+  background: #0f172a;
+}
+
+.reel__toggle {
+  position: absolute;
+  bottom: 5rem;
+  left: 0.5rem;
+}
+
+.reel__hud {
+  position: absolute;
+  inset: auto 0.5rem 0.5rem;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background: #0f172a;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.reel__hud dt {
+  font-size: 0.8rem;
+}
+
+.reel__hud dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.consent-dialog {
+  max-width: min(28rem, 90vw);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,7 @@
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { SessionProvider } from '../src/state/session';
 import { createFakeAuthClient, jsonResponse, makePost } from './fixtures';
 
 afterEach(() => {
@@ -16,7 +17,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(posts)));
     const { client } = createFakeAuthClient();
 
-    render(<App authClient={client} />);
+    render(<SessionProvider authClient={client}><App /></SessionProvider>);
 
     expect(screen.getByText('Loading evidence…')).toBeTruthy();
     expect(await screen.findByRole('img', { name: 'First evidence' })).toBeTruthy();
@@ -27,7 +28,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'Internal server error' }, 500)));
     const { client } = createFakeAuthClient();
 
-    render(<App authClient={client} />);
+    render(<SessionProvider authClient={client}><App /></SessionProvider>);
 
     expect((await screen.findByRole('alert')).textContent).toContain('Internal server error');
   });
@@ -37,7 +38,7 @@ describe('App', () => {
     const user = userEvent.setup();
     const fake = createFakeAuthClient();
 
-    render(<App authClient={fake.client} />);
+    render(<SessionProvider authClient={fake.client}><App /></SessionProvider>);
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     await user.type(screen.getByLabelText('Display name (optional)'), 'Himass fan');
 
@@ -49,7 +50,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse([])));
     const fake = createFakeAuthClient();
 
-    const { unmount } = render(<App authClient={fake.client} />);
+    const { unmount } = render(<SessionProvider authClient={fake.client}><App /></SessionProvider>);
     unmount();
 
     expect(fake.activeListeners()).toBe(0);

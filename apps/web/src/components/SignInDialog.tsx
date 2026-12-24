@@ -58,7 +58,7 @@ export function SignInDialog({ authClient }: SignInDialogProps) {
       </button>
       <dialog ref={dialogRef} aria-labelledby={titleId} className="sign-in-dialog">
         <form onSubmit={(event) => void handleSubmit(event)}>
-          <h2 id={titleId}>Sign in to post evidence</h2>
+          <h2 id={titleId}>Sign in</h2>
           <label htmlFor={nameId}>Display name (optional)</label>
           <input
             id={nameId}

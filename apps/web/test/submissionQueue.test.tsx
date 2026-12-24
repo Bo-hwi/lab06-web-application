@@ -2,6 +2,7 @@ import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-libr
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { SessionProvider } from '../src/state/session';
 import { useSubmissionQueue } from '../src/hooks/useSubmissionQueue';
 import { createMemoryStore } from '../src/lib/offlineQueue';
 import type { QueuedSubmission } from '../src/lib/offlineQueue';
@@ -90,7 +91,7 @@ describe('submission queue', () => {
     vi.spyOn(store, 'put').mockRejectedValue(new DOMException('Quota exceeded', 'QuotaExceededError'));
     const user = userEvent.setup();
     const fake = createFakeAuthClient({ uid: 'uid-alice', displayName: 'Alice' });
-    render(<App authClient={fake.client} submissionStore={store} />);
+    render(<SessionProvider authClient={fake.client}><App submissionStore={store} /></SessionProvider>);
     await screen.findByText('No evidence posts yet.');
 
     const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'evidence.png', { type: 'image/png' });
@@ -108,7 +109,7 @@ describe('submission queue', () => {
     const store = createMemoryStore();
     await store.put({ ...queuedByAlice, reason: 'failed', error: 'Refused' });
     const fake = createFakeAuthClient({ uid: 'uid-alice', displayName: 'Alice' });
-    render(<App authClient={fake.client} submissionStore={store} />);
+    render(<SessionProvider authClient={fake.client}><App submissionStore={store} /></SessionProvider>);
 
     expect(await screen.findByText(/Could not load the feed/)).toBeTruthy();
     expect(await screen.findByText('Not posted')).toBeTruthy();
@@ -125,7 +126,7 @@ describe('submission queue', () => {
     );
     const user = userEvent.setup();
     const fake = createFakeAuthClient({ uid: 'uid-alice', displayName: 'Alice' });
-    render(<App authClient={fake.client} submissionStore={createMemoryStore()} />);
+    render(<SessionProvider authClient={fake.client}><App submissionStore={createMemoryStore()} /></SessionProvider>);
     const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'evidence.png', { type: 'image/png' });
     await user.upload(screen.getByLabelText(/Image \(JPEG, PNG or WebP/), file);
     await user.type(screen.getByLabelText('Caption'), 'SAMPLE');

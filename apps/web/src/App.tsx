@@ -1,28 +1,26 @@
 import { useState } from 'react';
 import { toggleVerify } from './api/client';
+import { AuthControls } from './components/AuthControls';
 import { EvidenceUploadForm } from './components/EvidenceUploadForm';
 import { PostStream } from './components/PostStream';
-import { SignInDialog } from './components/SignInDialog';
 import { StoriesStrip } from './components/StoriesStrip';
 import { stories } from './data/stories';
-import { useAuth } from './hooks/useAuth';
 import { useFeed } from './hooks/useFeed';
 import { usePusherDelta } from './hooks/usePusherDelta';
 import { useSubmissionQueue } from './hooks/useSubmissionQueue';
-import type { AuthClient } from './lib/authClient';
-import type { PusherClientConfig } from './lib/env';
 import type { SubmissionStore } from './lib/offlineQueue';
+import { useAuthClient, useRealtimeConfig, useSession } from './state/session';
 import type { Post } from './types/post';
 
 export interface AppProps {
-  authClient: AuthClient;
-  realtime?: PusherClientConfig | null;
   /** Unsent submissions (IndexedDB in the browser). Null turns the offline queue off. */
   submissionStore?: SubmissionStore | null;
 }
 
-export function App({ authClient, realtime = null, submissionStore = null }: AppProps) {
-  const auth = useAuth(authClient);
+export function App({ submissionStore = null }: AppProps) {
+  const authClient = useAuthClient();
+  const realtime = useRealtimeConfig();
+  const auth = useSession();
   const [feed, dispatch] = useFeed();
   usePusherDelta(dispatch, realtime);
   const [pendingVerifyId, setPendingVerifyId] = useState<string | null>(null);
@@ -57,16 +55,7 @@ export function App({ authClient, realtime = null, submissionStore = null }: App
       <header className="app-header">
         <h1>#JusticeForHimassTanVuu Evidence Feed</h1>
         <div className="app-header__auth">
-          {auth.user ? (
-            <>
-              <span>Signed in as {auth.user.displayName}</span>
-              <button type="button" onClick={() => void authClient.signOut()}>
-                Sign out
-              </button>
-            </>
-          ) : (
-            <SignInDialog authClient={authClient} />
-          )}
+          <AuthControls />
         </div>
       </header>
 
