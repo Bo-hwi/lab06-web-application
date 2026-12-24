@@ -181,8 +181,25 @@ a {
 }
 
 .evidence-card--pending {
-  opacity: 0.8;
   border-style: dashed;
+}
+
+/* Only the in-flight card is dimmed; queued and failed cards carry text the user must read at full contrast. */
+.evidence-card--sending {
+  opacity: 0.8;
+}
+
+.evidence-card--failed {
+  border-color: #b42318;
+}
+
+.evidence-card__note {
+  margin: 0.5rem 0;
+}
+
+.evidence-card__actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .evidence-card__badge {

@@ -1,11 +1,17 @@
 import type { Post } from '../types/post';
 
-/** A post shown immediately while its image uploads and the API saves it. */
+/**
+ * A post shown immediately while its image uploads and the API saves it.
+ * sending: in flight. queued: saved offline, sent automatically when the browser is back online.
+ * failed: the server refused it; the card stays with Retry and Discard instead of silently disappearing.
+ */
 export interface PendingPost {
   clientRequestId: string;
   username: string;
   caption: string;
   previewUrl: string | null;
+  status: 'sending' | 'queued' | 'failed';
+  error?: string;
 }
 
 export interface FeedState {
@@ -22,12 +28,28 @@ export type FeedAction =
   | { type: 'POST_RECEIVED'; post: Post }
   | { type: 'OPTIMISTIC_ADDED'; pending: PendingPost }
   | { type: 'OPTIMISTIC_CONFIRMED'; clientRequestId: string; post: Post }
-  | { type: 'OPTIMISTIC_FAILED'; clientRequestId: string };
+  | { type: 'OPTIMISTIC_QUEUED'; clientRequestId: string }
+  | { type: 'OPTIMISTIC_RETRYING'; clientRequestId: string }
+  | { type: 'OPTIMISTIC_FAILED'; clientRequestId: string; error: string }
+  | { type: 'OPTIMISTIC_DISCARDED'; clientRequestId: string };
 
 export const initialFeedState: FeedState = { status: 'loading', posts: [], pending: [], error: null };
 
 function withoutPending(state: FeedState, clientRequestId: string): PendingPost[] {
   return state.pending.filter((item) => item.clientRequestId !== clientRequestId);
+}
+
+function updatePending(state: FeedState, clientRequestId: string, patch: Partial<PendingPost>): FeedState {
+  return {
+    ...state,
+    pending: state.pending.map((item) => {
+      if (item.clientRequestId !== clientRequestId) return item;
+      const next: PendingPost = { ...item, ...patch };
+      // exactOptionalPropertyTypes: drop a stale error instead of setting it to undefined.
+      if (patch.status !== 'failed') delete next.error;
+      return next;
+    }),
+  };
 }
 
 export function feedReducer(state: FeedState, action: FeedAction): FeedState {
@@ -63,7 +85,13 @@ export function feedReducer(state: FeedState, action: FeedAction): FeedState {
         posts: alreadyShown ? state.posts : [action.post, ...state.posts],
       };
     }
+    case 'OPTIMISTIC_QUEUED':
+      return updatePending(state, action.clientRequestId, { status: 'queued' });
+    case 'OPTIMISTIC_RETRYING':
+      return updatePending(state, action.clientRequestId, { status: 'sending' });
     case 'OPTIMISTIC_FAILED':
+      return updatePending(state, action.clientRequestId, { status: 'failed', error: action.error });
+    case 'OPTIMISTIC_DISCARDED':
       return { ...state, pending: withoutPending(state, action.clientRequestId) };
   }
 }

@@ -152,7 +152,7 @@ describe('EvidenceUploadForm', () => {
     expect(added?.type).toBe('OPTIMISTIC_ADDED');
   });
 
-  it('shows a 401 from the signing endpoint and rolls back the optimistic post', async () => {
+  it('shows a 401 from the signing endpoint and marks the optimistic post as failed', async () => {
     const { dispatch, fillAndSubmit } = setup({ signStatus: 401 });
 
     await fillAndSubmit(pngFile());
@@ -162,7 +162,7 @@ describe('EvidenceUploadForm', () => {
     expect(FakeXhr.instances).toHaveLength(0);
   });
 
-  it('rolls back when the Cloudinary upload fails', async () => {
+  it('marks the post as failed when the Cloudinary upload fails', async () => {
     const { dispatch, fillAndSubmit } = setup();
 
     await fillAndSubmit(pngFile());

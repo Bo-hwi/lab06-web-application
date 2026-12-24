@@ -8,6 +8,7 @@ const pending: PendingPost = {
   username: 'Alice',
   caption: 'SAMPLE pending',
   previewUrl: null,
+  status: 'sending',
 };
 
 function readyState(overrides: Partial<FeedState> = {}): FeedState {
@@ -41,10 +42,26 @@ describe('feedReducer optimistic flow', () => {
     expect(next.posts).toHaveLength(1);
   });
 
-  it('rolls back the pending post on failure', () => {
-    const next = feedReducer(readyState({ pending: [pending] }), { type: 'OPTIMISTIC_FAILED', clientRequestId: 'req-1' });
-    expect(next.pending).toEqual([]);
+  it('keeps a failed post visible with its error instead of silently removing it', () => {
+    const next = feedReducer(readyState({ pending: [pending] }), {
+      type: 'OPTIMISTIC_FAILED',
+      clientRequestId: 'req-1',
+      error: 'Invalid or expired token',
+    });
+    expect(next.pending).toEqual([{ ...pending, status: 'failed', error: 'Invalid or expired token' }]);
     expect(next.posts).toEqual([]);
+  });
+
+  it('marks a post as queued, back to sending on retry, and removes it on discard', () => {
+    const queued = feedReducer(readyState({ pending: [pending] }), { type: 'OPTIMISTIC_QUEUED', clientRequestId: 'req-1' });
+    expect(queued.pending[0]?.status).toBe('queued');
+
+    const retrying = feedReducer(queued, { type: 'OPTIMISTIC_RETRYING', clientRequestId: 'req-1' });
+    expect(retrying.pending[0]?.status).toBe('sending');
+    expect(retrying.pending[0]).not.toHaveProperty('error');
+
+    const discarded = feedReducer(retrying, { type: 'OPTIMISTIC_DISCARDED', clientRequestId: 'req-1' });
+    expect(discarded.pending).toEqual([]);
   });
 
   it('keeps pending posts when the feed finishes loading', () => {

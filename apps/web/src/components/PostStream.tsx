@@ -8,9 +8,25 @@ export interface PostStreamProps {
   currentUid: string | null;
   pendingVerifyId: string | null;
   onVerify: (post: Post) => void;
+  onRetry?: (clientRequestId: string) => void;
+  onDiscard?: (clientRequestId: string) => void;
 }
 
-export function PostStream({ posts, pending = [], currentUid, pendingVerifyId, onVerify }: PostStreamProps) {
+const BADGE: Record<PendingPost['status'], string> = {
+  sending: 'Posting…',
+  queued: 'Pending sync',
+  failed: 'Not posted',
+};
+
+export function PostStream({
+  posts,
+  pending = [],
+  currentUid,
+  pendingVerifyId,
+  onVerify,
+  onRetry,
+  onDiscard,
+}: PostStreamProps) {
   if (posts.length === 0 && pending.length === 0) {
     return <p className="post-stream__empty">No evidence posts yet.</p>;
   }
@@ -19,15 +35,40 @@ export function PostStream({ posts, pending = [], currentUid, pendingVerifyId, o
     <ol className="post-stream">
       {pending.map((item) => (
         <li key={item.clientRequestId}>
-          <article className="evidence-card evidence-card--pending" aria-busy="true">
+          <article
+            className={`evidence-card evidence-card--pending evidence-card--${item.status}`}
+            aria-busy={item.status === 'sending'}
+          >
             <header className="evidence-card__header">
               <h3 className="evidence-card__author">{item.username}</h3>
-              <span className="evidence-card__badge">Posting…</span>
+              <span className="evidence-card__badge">{BADGE[item.status]}</span>
             </header>
             {item.previewUrl && (
               <img className="evidence-card__media" src={item.previewUrl} alt={item.caption} width={640} height={480} />
             )}
             <p className="evidence-card__caption">{item.caption}</p>
+            {item.status === 'queued' && (
+              <p className="evidence-card__note">Saved on this device. It will be sent when you are back online.</p>
+            )}
+            {item.status === 'failed' && (
+              <>
+                <p className="evidence-card__note" role="alert">
+                  {item.error ?? 'Upload failed.'}
+                </p>
+                <div className="evidence-card__actions">
+                  {onRetry && (
+                    <button type="button" onClick={() => onRetry(item.clientRequestId)}>
+                      Retry
+                    </button>
+                  )}
+                  {onDiscard && (
+                    <button type="button" onClick={() => onDiscard(item.clientRequestId)}>
+                      Discard
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </article>
         </li>
       ))}
