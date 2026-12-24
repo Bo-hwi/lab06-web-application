@@ -1,6 +1,6 @@
 # Capstone matrix — S3T Pulse (slides 40-44)
 
-There is no separate `s3t-pulse-capstone` repository. This page maps the capstone rubric to what exists in this repository and in the earlier labs. `NOT DONE` means that it does not exist here.
+There is no separate `s3t-pulse-capstone` repository. This page maps the capstone rubric to what exists in this repository and in the earlier labs. The storyline features are on branch `feature/capstone`.
 
 ## Rubric (slide 44)
 
@@ -12,7 +12,7 @@ There is no separate `s3t-pulse-capstone` repository. This page maps the capston
 | 2 Media and API | Zero RAM media | Partly | Evidence: signed direct upload (`lib/cloudinaryUpload.ts`, `routes/media.ts`). The avatar endpoint of homework 1 does buffer its file, to check the magic bytes |
 | 2 | Express 5 async controllers, Mongoose 8 | Done | `apps/api/src/routes/posts.ts`, `models/Post.ts` |
 | 2 | Firebase bearer guard, 401 | Done | `middleware/verifyFirebaseToken.ts`, `auth-and-validation.test.ts` |
-| 3 Agents | WebMCP tools behind `requestUserInteraction` | NOT DONE here | Lab 5: `src/agent/draftAppealTool.js`, `consentBroker.js` |
+| 3 Agents | WebMCP tools behind `requestUserInteraction` | Done | `apps/web/src/agent`: `sign_petition` sends nothing before a click on Approve (`agent.test.tsx`, `capstone.spec.ts`), `public/llms.txt`. Tested with a stand-in for `document.modelContext`, not with a real browser agent |
 | 3 | MCP Server v2 and `ToolLoopAgent` with `stopWhen` | Done | `packages/mcp-audit-server`, `qaAgent.test.ts` |
 | 3 | Root `AGENTS.md` | Done | `AGENTS.md` |
 | 4 CI and audit | GitHub Actions with Vitest and Playwright | Done | `.github/workflows/ci.yml` |
@@ -25,12 +25,12 @@ Storyline features of slide 40:
 |---------|--------|
 | Man Dan FC streak and second-from-bottom table (fictional sample fixtures) | Done: `/man-dan`, `apps/web/src/features/mandan` |
 | Evidence feed with realtime updates | Done: `/` |
-| Handcam reels at 60 fps, recoil HUD | NOT DONE here; Lab 5: `ReelsSection.jsx`, `RecoilTelemetryHud.jsx` |
-| Atomic `$inc` petition counter | NOT DONE here; Lab 5: `server/routes/reels.js` (`$inc: { endorsements: 1 }`) |
-| `/dossier/:id` route | NOT DONE |
-| Matchday fan reaction feed | NOT DONE |
+| Handcam reels at 60 fps, recoil HUD | Partly: `/reels` plays a synthetic SAMPLE clip and measures its real playback rate (59 fps in one local run). There is no real handcam footage and no video upload |
+| Atomic `$inc` petition counter | Done: `apps/api/src/tallies.ts`, one vote per user through a unique index; 40 parallel signers lose nothing (`tallies.db.test.ts`) |
+| `/dossier/:id` route | Done: `apps/web/src/features/dossier`, sourced statements only |
+| Matchday fan reaction feed | Done as live counts: `FanReactions.tsx`. MongoDB change stream to Pusher: `tallyStream.ts` |
 
-Production: <https://lab06-web-application-edxi.vercel.app> and <https://lab06-api.onrender.com/api/health> answered 200 on 2026-12-24. They run `homework/3`, without the bonus work.
+Production: <https://lab06-web-application-edxi.vercel.app> and <https://lab06-api.onrender.com/api/health> answered 200 on 2026-12-24. They run `homework/3`, without the bonus and capstone work.
 
 ## Synthesis matrix (slide 41)
 
@@ -38,11 +38,11 @@ Paths outside this repository are in the `lab02` to `lab05-web-application` repo
 
 | Lab | Mastery | Earlier work | Module here |
 |-----|---------|--------------|-------------|
-| 1 | Semantic HTML, Grid, Flexbox | `index.html`, `styles.css` (landmarks, grid) | `App.tsx` landmarks, `styles.css`. `@container` drawer: NOT DONE |
+| 1 | Semantic HTML, Grid, Flexbox | `index.html`, `styles.css` (landmarks, grid) | `App.tsx` landmarks, `styles.css`. `@container` drawer in `DossierPage.tsx` |
 | 2 | DOM, async, React foundations | `mini-react.js`, `js/sale` | `StoriesStrip.tsx`, client-side checks in `uploadRules.ts` |
 | 3 | Hooks, lifecycles, CSS Modules | `PubgMatchTelemetry.jsx` (`AbortController`) | `useFeed.ts` aborts its request on unmount |
 | 4 | React Router, form context, REST | Branches `hw1` (`GalleryRoutes.jsx`), `hw2-appeal-tribunal` (`formContext.js`), `hw4-card-swipe` (Express API) | `Root.tsx`, `apps/api/src/routes` |
-| 5 | Split context, reels, WebMCP | `src/context`, `ReelsSection.jsx`, `src/agent` | Reducer state and Pusher only |
+| 5 | Split context, reels, WebMCP | `src/context`, `ReelsSection.jsx`, `src/agent` | `state/session.tsx`, `features/reels`, `agent`, change stream |
 | 6 | Strict TypeScript, signed media, MCP v2, CI | — | This repository |
 
 ## Integrity penalty check (slide 44)
@@ -54,11 +54,9 @@ Paths outside this repository are in the `lab02` to `lab05-web-application` repo
 | Dead Heroku URLs, `gridfs-stream` | Same `git grep` | Mentioned as forbidden only |
 | Mutating agent tools | `propose_a11y_patch` is the only one | Needs `user-approval` in the agent, is absent from the HTTP endpoint, and never edits source |
 
-## Plan for a real capstone (slide 43)
+## Still open
 
-| Milestone | Work |
-|-----------|------|
-| M1, days 1-3 | New monorepo from this one; split context; `/dossier/:id`; `@container` drawer |
-| M2, days 4-7 | Port the Lab 5 reels to TypeScript with signed video upload; `$inc` petition endpoint with a unique signature per user; change stream to Pusher |
-| M3, days 8-11 | Port the Lab 5 WebMCP tools and consent dialog, `llms.txt`; keep the MCP server and its approval gate |
-| M4, days 12-14 | Enforce the CSP, connect Postgres, E2E for all flows, Sentry, final audit |
+- Real handcam video with signed upload.
+- The avatar endpoint still buffers its file in the API.
+- The change stream ran against an in-memory replica set, not against Atlas.
+- Hosted PostgreSQL, the Gemini summary and the enforcing CSP need the repository owner (`VERIFICATION.md`).

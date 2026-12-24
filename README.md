@@ -20,6 +20,7 @@ tests/e2e              Playwright suite (homework 3)
 | `homework/2` | MCP server and QA agent (based on `homework/1`) |
 | `homework/3` | Tracker, CI/CD, observability (based on `homework/2`) |
 | `bonus/advanced` | Bonus work, not deployed (based on `homework/3`) |
+| `feature/capstone` | Dossiers, petition, reels, matchday reactions, WebMCP; not deployed (based on `bonus/advanced`) |
 
 ### Bonus work
 

@@ -16,6 +16,12 @@ Only output that was actually run is recorded here. Windows, Node 26.12.1, 2026-
 | Migrations over a PostgreSQL socket (PGlite) | `npm run db:deploy -w apps/api` | "All migrations have been successfully applied." | A2 |
 | PR review, dry run | `npm run review:pr -w packages/mcp-audit-server` | table in `A3.md` | A3 |
 
+## Capstone features (`feature/capstone`)
+
+Run on 2026-12-25 at `7411864`: typecheck and lint exit 0; API `Tests  76 passed (76)`; web `Tests  100 passed (100)`; MCP package `Tests  54 passed (54)`; E2E `38 passed (57.9s)`.
+
+CI on GitHub for `bonus/advanced` at `1866f59`: success (<https://github.com/Bo-hwi/lab06-web-application/actions/runs/51629061816>).
+
 ## Needs the repository owner
 
 | Item | What is needed |

@@ -491,3 +491,17 @@ The slide 32 sample was not run; each risk below was avoided in the design (`doc
    ```
 3. **Root cause**: the link exists only after a story is opened, and no earlier check measured target sizes in that state.
 4. **Verified fix**: minimum size for links in the story panel, and a test that opens a story first. Commit: `6aa00e5`.
+
+#### B-C-1 — "Pause" could start the reel (2026-12-25)
+
+1. **Prompt issued**: "giờ hoàn thiện sản phẩm" (finish the product); the agent added the reels page.
+2. **Faulty AI output**: `if (video.paused) video.play()...; else video.pause();`, with the button below the clip.
+3. **Root cause**: scrolling to the button moved the clip out of view, which paused it. The click then saw a paused video and started it. The browser test passed alone, failed once in the full run, and then failed 6 of 8 repeats even after the click handler was corrected, because the button position was the other half of the problem.
+4. **Verified fix**: the click follows the label, and the button sits on the clip. `ReelPlayer.test.tsx` was red before (`expected "play" to not be called at all, but actually been called 1 times`); the two reel browser tests passed 20 of 20 repeats. Commit: `3d8e01f`.
+
+#### B-C-2 — LCP measured the browser start, not the page (2026-12-25)
+
+1. **Prompt issued**: same as B-C-1; the agent added `measure_web_vitals`.
+2. **Faulty AI output**: `TypeError: The page reported no Largest Contentful Paint`.
+3. **Root cause**: the first paint of a freshly started headless Chromium came after 1084 ms, against 28 ms for a second page, so the value was read too early and would have been wrong.
+4. **Verified fix**: a throwaway page is painted first, and the tool waits for the LCP entry. `measureWebVitals.live.test.ts` covers a slow and a fast page. Commit: `7411864`.
