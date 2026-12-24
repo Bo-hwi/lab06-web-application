@@ -456,3 +456,21 @@ The slide 32 sample was not run; each risk below was avoided in the design (`doc
    ```
 3. **Root cause**: storage was assumed never to fail. The rejection skipped both the `OPTIMISTIC_QUEUED` and the `OPTIMISTIC_FAILED` dispatch, which is the "Ghost Rollback" of slide 36.
 4. **Verified fix**: a failed write marks the card as failed and leaves the form filled in. Test `shows "Not posted" and keeps the form when the device cannot store an offline post`. Commit: `8ac1b8b`.
+
+#### B-A1-5 — Unsent card hidden when the feed cannot be loaded (2026-12-24)
+
+1. **Prompt issued**: bonus A1, keep unsent posts visible with "Pending sync" or "Not posted". Found in the manual test, with the API not running.
+2. **Faulty AI output**: the whole stream, including pending cards, was rendered only after a successful load:
+   ```tsx
+   {feed.status === 'ready' && (
+   ```
+   The page showed "Could not load the feed: Request failed with status 502" and no card, although the form said the post was saved on the device.
+3. **Root cause**: the condition was written in homework 1 for server posts only and was not revisited when device-local cards were added.
+4. **Verified fix**: the stream is shown whenever there are posts or pending cards. Test `shows a waiting card even when the feed cannot be loaded` failed before the fix and passes after it. Commit: `68e42e3`.
+
+#### B-A1-6 — "You are offline" stayed after the post was sent (2026-12-24)
+
+1. **Prompt issued**: same as B-A1-5. Found in the manual test.
+2. **Faulty AI output**: the form set the message when a post was queued and cleared it only on the next submit. The page showed "You are offline. The post is saved on this device and will be sent when you are back online." above a post that was already saved (`posts` 201).
+3. **Root cause**: the queue hook, not the form, sends the post, and nothing told the form that its message was out of date.
+4. **Verified fix**: the form clears the message on the window `online` event. Test `clears the offline message when the browser is back online` failed before the fix and passes after it. Commit: `68e42e3`.
