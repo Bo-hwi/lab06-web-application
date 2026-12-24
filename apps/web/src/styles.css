@@ -104,6 +104,13 @@ a {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
+.stories__panel a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .feed-disclaimer {
   color: var(--muted);
 }
