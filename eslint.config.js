@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
+      'apps/api/src/generated/**',
       'playwright-report/**',
       'test-results/**',
       '.agent-patches/**',
