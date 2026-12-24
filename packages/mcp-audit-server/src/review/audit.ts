@@ -1,6 +1,7 @@
 import type { Client } from '@modelcontextprotocol/client';
 import { AuditWcagButtonsOutput } from '../tools/auditWcagButtons.js';
 import { AuditWcagRouteOutput } from '../tools/auditWcagRoute.js';
+import { INP_GOOD_MS, LCP_GOOD_MS, MeasureWebVitalsOutput } from '../tools/measureWebVitals.js';
 import { ScanEnvSecretsOutput } from '../tools/scanEnvSecrets.js';
 
 export interface Finding {
@@ -91,6 +92,17 @@ export async function runAudit(
           detail: `${violation.id}: ${violation.help}`,
           inPullRequest: false,
         })),
+      };
+    });
+    await check(`Web vitals on ${pathname}`, async () => {
+      const { lcpMs, interactionMs } = MeasureWebVitalsOutput.parse(await callTool(client, 'measure_web_vitals', { url }));
+      const slow = [
+        ...(lcpMs > LCP_GOOD_MS ? [`LCP ${lcpMs} ms is above ${LCP_GOOD_MS} ms`] : []),
+        ...(interactionMs > INP_GOOD_MS ? [`A key press took ${interactionMs} ms, above ${INP_GOOD_MS} ms`] : []),
+      ];
+      return {
+        scanned: `LCP ${lcpMs} ms, key press ${interactionMs} ms (lab)`,
+        findings: slow.map((detail) => ({ check: 'Web vitals', location: pathname, detail, inPullRequest: false })),
       };
     });
   }

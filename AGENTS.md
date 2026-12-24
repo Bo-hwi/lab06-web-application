@@ -72,6 +72,7 @@ Custom MCP server (`@modelcontextprotocol/server` v2, stdio transport) for agent
 | `scan_env_secrets` | read-only (`readOnlyHint: true`) | Regex scan for Firebase keys, private keys, MongoDB credentials, hardcoded secrets, Heroku URLs; flags `.env` files git does not ignore. Values are masked. |
 | `audit_wcag_buttons` | read-only | Static scan of `.tsx` files for clickable `<div>` without `role` + `tabIndex`. |
 | `audit_wcag_route` | read-only | Opens a **localhost-only** URL in headless Chromium; returns axe-core WCAG 2.2 AA violations and the ARIA snapshot. |
+| `measure_web_vitals` | read-only | Opens a **localhost-only** URL in headless Chromium; returns lab LCP and key-press latency. |
 | `propose_a11y_patch` | **mutating** (`readOnlyHint: false`) | Writes a unified diff to `.agent-patches/` that turns clickable `<div>` into `<button>`. Never edits source. Only files under `apps/web/src`. |
 
 Rules:
@@ -92,6 +93,10 @@ npm run agent -w packages/mcp-audit-server        # needs GOOGLE_GENERATIVE_AI_A
 npm run dev:http -w packages/mcp-audit-server     # POST http://127.0.0.1:3333/mcp
 npm run review:pr -w packages/mcp-audit-server    # prints the PR review (dry run)
 ```
+
+## Browser agent tools (WebMCP, `apps/web/src/agent`)
+
+`list_dossiers` and `get_dossier` are read-only. `sign_petition` is a write: it must go through `consentBroker` and send nothing until the user clicks Approve. Every new writing tool needs the same gate and a test that a refusal sends nothing. Keep `apps/web/public/llms.txt` in step with the tools.
 
 ## Commit and PR rules
 

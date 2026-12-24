@@ -34,7 +34,7 @@ describe('stdio transport purity', () => {
       expect(() => JSON.parse(line), `non-JSON stdout line: ${line}`).not.toThrow();
     }
     const listResponse = lines.map((line) => JSON.parse(line) as { id?: number; result?: { tools: unknown[] } }).find((m) => m.id === 2);
-    expect(listResponse?.result?.tools).toHaveLength(4);
+    expect(listResponse?.result?.tools).toHaveLength(5);
     expect(stderr).toContain('[mcp-audit-server] ready');
   });
 });

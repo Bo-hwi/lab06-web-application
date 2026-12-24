@@ -4,6 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { ToolInputError } from './paths.js';
 import { AuditWcagButtonsInput, AuditWcagButtonsOutput, auditWcagButtons } from './tools/auditWcagButtons.js';
 import { AuditWcagRouteInput, AuditWcagRouteOutput, auditWcagRoute } from './tools/auditWcagRoute.js';
+import { MeasureWebVitalsInput, MeasureWebVitalsOutput, measureWebVitals } from './tools/measureWebVitals.js';
 import { ProposeA11yPatchInput, ProposeA11yPatchOutput, proposeA11yPatch } from './tools/proposeA11yPatch.js';
 import { ScanEnvSecretsInput, ScanEnvSecretsOutput, scanEnvSecrets } from './tools/scanEnvSecrets.js';
 
@@ -75,6 +76,24 @@ export function createAuditServer(repoRoot: string, { readOnly = false }: AuditS
     async ({ url }) => {
       try {
         return ok(await auditWcagRoute(url));
+      } catch (err) {
+        return toolError(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'measure_web_vitals',
+    {
+      title: 'Measure LCP and interaction latency',
+      description: 'Opens a localhost URL in headless Chromium and returns lab values for LCP and key-press latency.',
+      inputSchema: MeasureWebVitalsInput,
+      outputSchema: MeasureWebVitalsOutput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ url }) => {
+      try {
+        return ok(await measureWebVitals(url));
       } catch (err) {
         return toolError(err);
       }

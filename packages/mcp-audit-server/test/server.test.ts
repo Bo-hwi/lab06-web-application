@@ -25,7 +25,7 @@ describe('MCP audit server', () => {
     const { tools } = await client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
 
-    expect([...byName.keys()].sort()).toEqual(['audit_wcag_buttons', 'audit_wcag_route', 'propose_a11y_patch', 'scan_env_secrets']);
+    expect([...byName.keys()].sort()).toEqual(['audit_wcag_buttons', 'audit_wcag_route', 'measure_web_vitals', 'propose_a11y_patch', 'scan_env_secrets']);
     expect(byName.get('scan_env_secrets')?.annotations?.readOnlyHint).toBe(true);
     expect(byName.get('audit_wcag_route')?.annotations?.readOnlyHint).toBe(true);
     expect(byName.get('propose_a11y_patch')?.annotations?.readOnlyHint).toBe(false);

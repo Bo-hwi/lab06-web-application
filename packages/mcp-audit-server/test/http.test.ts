@@ -103,7 +103,7 @@ describe('POST /mcp (stateless, read-only)', () => {
     await client.connect(new StreamableHTTPClientTransport(new URL(url)));
     try {
       const { tools } = await client.listTools();
-      expect(tools.map((tool) => tool.name).sort()).toEqual(['audit_wcag_buttons', 'audit_wcag_route', 'scan_env_secrets']);
+      expect(tools.map((tool) => tool.name).sort()).toEqual(['audit_wcag_buttons', 'audit_wcag_route', 'measure_web_vitals', 'scan_env_secrets']);
       const result = await client.callTool({ name: 'scan_env_secrets', arguments: { rootDir: '.' } });
       expect(result.structuredContent).toMatchObject({ findingCount: 1 });
     } finally {

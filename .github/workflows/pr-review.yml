@@ -44,7 +44,7 @@ jobs:
         run: npm run review:pr -w packages/mcp-audit-server
         env:
           BASE_REF: origin/${{ github.base_ref }}
-          PREVIEW_URLS: http://localhost:4173/,http://localhost:4173/man-dan
+          PREVIEW_URLS: http://localhost:4173/,http://localhost:4173/man-dan,http://localhost:4173/dossier/himass,http://localhost:4173/reels
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

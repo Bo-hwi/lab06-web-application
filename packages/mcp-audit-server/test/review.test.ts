@@ -57,7 +57,10 @@ describe('runAudit', () => {
   it('reports a check that could not run as an error, not as a pass', async () => {
     const client = await connect({ 'apps/web/src/a.tsx': '' });
     const report = await runAudit(client, { changedFiles: [], previewUrls: ['https://example.com/'] });
-    expect(report.checks.at(-1)).toMatchObject({ check: 'WCAG 2.2 AA on /', status: 'error' });
+    expect(report.checks.slice(-2)).toMatchObject([
+      { check: 'WCAG 2.2 AA on /', status: 'error' },
+      { check: 'Web vitals on /', status: 'error' },
+    ]);
   });
 });
 
