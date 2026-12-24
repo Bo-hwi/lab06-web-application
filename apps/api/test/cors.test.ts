@@ -27,6 +27,18 @@ describe('CORS', () => {
     expect(res.headers['access-control-allow-headers']).toContain('Authorization');
   });
 
+  it('allows the Sentry tracing headers that the web app sends', async () => {
+    const res = await request(appWithOrigins([WEB]))
+      .options('/api/v2/posts')
+      .set('Origin', WEB)
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'baggage,sentry-trace');
+
+    expect(res.status).toBe(204);
+    const allowed = String(res.headers['access-control-allow-headers']).toLowerCase().split(',');
+    expect(allowed).toEqual(expect.arrayContaining(['sentry-trace', 'baggage']));
+  });
+
   it('does not grant other origins', async () => {
     const res = await request(appWithOrigins([WEB])).get('/api/health').set('Origin', 'https://evil.example');
     expect(res.status).toBe(200);
