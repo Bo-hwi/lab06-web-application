@@ -398,3 +398,61 @@ The slide 32 sample was not run; each risk below was avoided in the design (`doc
 
 - **Risk**: invented results attributed to a real club would be misinformation.
 - **Mitigation**: Man Dan FC and every opponent are fictional; the page and the fixtures say "Fictional sample fixtures", checked by a unit test and E2E.
+
+---
+
+## Bonus
+
+### (B) Observed AI failures in this session
+
+#### B-A1-1 — Double-submit guard relied on React state only (2026-12-24)
+
+1. **Prompt issued**: homework 1, build the evidence upload form with an optimistic post. Found during bonus A1 (slide 36, "Double-Submit Races").
+2. **Faulty AI output**: the only guard was state, used to disable the button:
+   ```ts
+   const busy = phase !== 'idle';
+   ```
+   Two submits in one tick sent two requests. With the new guard removed, the test fails:
+   ```
+   × two submits in the same tick send one request 329ms
+   AssertionError: expected [ Array(2) ] to have a length of 1 but got 2
+   ```
+3. **Root cause**: a state update is visible only after the next render, so both submits read `phase === 'idle'`. Each submit also created its own `clientRequestId`, so the unique index on the server could not catch it.
+4. **Verified fix**: `submittingRef` is checked and set before the first `await`. Test `two submits in the same tick send one request` in `offlineFlow.test.tsx`. Commit: `96ca438`.
+
+#### B-A1-2 — Queued post sent twice after a reload (2026-12-24)
+
+1. **Prompt issued**: bonus A1, restore the offline queue after a reload and flush it on `online` or sign-in.
+2. **Faulty AI output**: `useSubmissionQueue` checked the in-flight set, then awaited the token, then claimed the item:
+   ```ts
+   if (!store || inFlight.current.has(item.clientRequestId)) return;
+   const token = await authClient.getIdToken();
+   if (!token) return; // Signed out: keep it queued until the user signs in again.
+
+   inFlight.current.add(item.clientRequestId);
+   ```
+   ```
+   AssertionError: expected [ 'req-1', 'req-1', 'req-2' ] to deeply equal [ 'req-1', 'req-2' ]
+   ```
+3. **Root cause**: check and claim were separated by an `await`, the same mistake as B-A1-1. The flush on mount and the flush on sign-in run together, so both passed the check. The server would have returned the same post, but the image would have been uploaded to Cloudinary twice. The 77 existing tests passed because none mounted the queue with a waiting offline post and a signed-in user.
+4. **Verified fix**: claim before the first `await`, then read the item from the store again. Test `sends each queued post once when mounted with a signed-in user`. Commit: `8ac1b8b`.
+
+#### B-A1-3 — One user's queued post sent from another user's account (2026-12-24)
+
+1. **Prompt issued**: same as B-A1-2.
+2. **Faulty AI output**: `QueuedSubmission` stored `username` but no `uid`, and the queue used the token of whoever was signed in. With a post queued by Alice and Bob signed in:
+   ```
+   AssertionError: expected "sendSubmission" to not be called at all, but actually been called 2 times
+   ```
+3. **Root cause**: the queue was designed for one user per device. The API takes the author from the token, so Alice's post would have been published as Bob's.
+4. **Verified fix**: the author's `uid` is stored and compared before and after the token is read; Retry by another user shows "Sign in as Alice to send this post." Test `never sends one user's queued post from another user's account`. Commit: `8ac1b8b`.
+
+#### B-A1-4 — Card stuck on "Posting…" when IndexedDB rejects the write (2026-12-24)
+
+1. **Prompt issued**: bonus A1, keep a post in IndexedDB when the network fails.
+2. **Faulty AI output**: `await store.put({ … })` ran inside the `catch` block with no error handling. With `put` rejecting with `QuotaExceededError`, the "Not posted" card never appeared:
+   ```
+   TestingLibraryElementError: Unable to find an element with the text: Not posted.
+   ```
+3. **Root cause**: storage was assumed never to fail. The rejection skipped both the `OPTIMISTIC_QUEUED` and the `OPTIMISTIC_FAILED` dispatch, which is the "Ghost Rollback" of slide 36.
+4. **Verified fix**: a failed write marks the card as failed and leaves the form filled in. Test `shows "Not posted" and keeps the form when the device cannot store an offline post`. Commit: `8ac1b8b`.
