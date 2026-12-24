@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { startTransition, useEffect } from 'react';
 import type { Dispatch } from 'react';
 import Pusher from 'pusher-js';
 import type { PusherClientConfig } from '../lib/env';
@@ -26,7 +26,10 @@ export function usePusherDelta(dispatch: Dispatch<FeedAction>, config: PusherCli
     channel.bind(POST_CREATED_EVENT, (payload: unknown) => {
       // Realtime payloads are untrusted input: validate before they reach state.
       const parsed = PostSchema.safeParse(payload);
-      if (parsed.success) dispatch({ type: 'POST_RECEIVED', post: parsed.data });
+      if (!parsed.success) return;
+      // A burst of posts must not delay typing or clicks (INP): React may interrupt a transition for urgent input.
+      const post = parsed.data;
+      startTransition(() => dispatch({ type: 'POST_RECEIVED', post }));
     });
 
     return () => {
