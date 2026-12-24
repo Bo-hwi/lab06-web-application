@@ -2,7 +2,7 @@
 
 Only output that was actually run is recorded here. Anything else is `NOT RUN` with a reason.
 
-Branch `homework/3`, student's Windows machine (Node 26.12.1, npm 11.20.0). Final code commit: `a00daef`.
+Branch `homework/3`, student's Windows machine (Node 26.12.1, npm 11.20.0). Final code commit: `7008e5e`.
 
 ## Automated checks (pasted from the student's terminal)
 
@@ -14,6 +14,7 @@ Branch `homework/3`, student's Windows machine (Node 26.12.1, npm 11.20.0). Fina
 | API typecheck | `npm run typecheck -w apps/api` | `tsc -p tsconfig.json`: no errors | `a00daef` | — |
 | API lint | `npx eslint apps/api --max-warnings=0` | no output | `a00daef` | — |
 | API tests (in-memory MongoDB) | `npm test -w apps/api` | `Test Files  5 passed (5)`, `Tests  45 passed (45)` (includes `cors.test.ts (3 tests)`) | `a00daef` | AC-07 (CORS part) |
+| API tests after the CORS fix | `npm test -w apps/api` | `Test Files  5 passed (5)`, `Tests  46 passed (46)` | `7008e5e` | AC-07 |
 | MCP server tests | `npm test` (root) | `Test Files  7 passed (7)`, `Tests  30 passed (30)`, including `auditWcagRoute.live.test.ts` in real Chromium | `3d65b3b` | — |
 | E2E typecheck | `npm run typecheck -w tests/e2e` | `tsc --noEmit`: no errors | `9079260` | — |
 
@@ -91,13 +92,43 @@ Source: GitHub REST API `GET /repos/Bo-hwi/lab06-web-application/actions/runs?br
 | No Sentry without a DSN; with a DSN, browser tracing and trace headers only for localhost and our API | `observability.test.tsx`: "does nothing without a DSN", "initialises Sentry with browser tracing and our API as the only extra trace target" (passed) |
 | Error boundary renders an accessible fallback | `observability.test.tsx`: "announces the failure and offers a reload" (passed) |
 | Test error button only in development | `{import.meta.env.DEV && <DevErrorButton />}`; Vite removes the branch from the production build |
-| Event visible in the Sentry dashboard | `NOT RUN`: no Sentry project or DSN was created for this homework |
+| Event visible in the Sentry dashboard | Done on production. `setTimeout(() => { throw new Error('HW3 Sentry production check') })` typed in the console of `/man-dan` produced issue **LAB06-WEB-1**: `Unhandled`, mechanism `auto.browser.browserapierrors.setTimeout`, `environment: production`, `transaction: /man-dan`, with a trace ID attached. Screenshot `screenshots/sentry-production-issue.png` (the client IP is masked) |
 
 ## Deploy and Lighthouse (AC-07, AC-08)
 
-| Check | Result |
-|-------|--------|
-| Web on Vercel with SPA rewrite (`apps/web/vercel.json`) | `NOT RUN`: config committed, no Vercel project created |
-| API on Render with `/api/health` check (`render.yaml`) | `NOT RUN`: config committed, no Render service created; MongoDB Atlas is unreachable from this machine (TLS failure, see homework 1) |
-| CORS limited to the web origin | unit-tested (`cors.test.ts`, 3 tests); not exercised against a live origin |
-| Lighthouse Accessibility >= 95 on the deployed site | `NOT RUN`: no deployment. Accessibility is covered instead by the axe WCAG 2.2 AA gate in E2E (7 passed) |
+Live on 2026-12-24.
+
+| Part | Where | Evidence |
+|------|-------|----------|
+| API | Render Blueprint from `render.yaml`, branch `homework/3`, Node.js v26.15.1. URL `https://lab06-api.onrender.com` | Render log: `MongoDB connected`, `API listening on http://localhost:10000`, `==> Your service is live` (`screenshots/render-api-live.png`). `GET /api/health` → `{"status":"ok"}` |
+| Database | MongoDB Atlas cluster `lab5` (AWS Singapore, replica set, 3 nodes), non-SRV legacy URI, database `lab06`; Network Access `0.0.0.0/0` (Render free has no fixed IP) | the same URI connects from the student's machine: `OK connected` (this clears the homework 1 "Real MongoDB Atlas connection" not-run item; the TLS failure was specific to the older Lab 5 cluster) |
+| Web | Vercel, root `apps/web`, production branch `homework/3`, URL `https://lab06-web-application-edxi.vercel.app` | deployment `Ready` (`screenshots/vercel-production-ready.png`) |
+| Auth | Firebase authorized domain `lab06-web-application-edxi.vercel.app` | "Signed in as …" on production after Google sign-in |
+| Full flow | sign in → signed upload to Cloudinary → post saved in Atlas → feed | post "ploy test" shown at 24 Dec 2026, 19:24, console clean (`screenshots/production-feed-post.png`) |
+| SPA rewrite (`apps/web/vercel.json`) | reload on `/man-dan` | tracker page served, not 404 (`screenshots/production-man-dan-deep-link.png`) |
+| CORS allow-list | only `CLIENT_ORIGIN` | the per-deployment preview URL `…-fm2gex9l4-…vercel.app` is refused: "No 'Access-Control-Allow-Origin' header" (`screenshots/cors-preview-origin-blocked.png`) |
+| Lighthouse Accessibility | DevTools Lighthouse on the production home page | **100** (`screenshots/lighthouse-accessibility-production.png`). The student also reported 100 on the other form factor; only one screenshot was captured and it does not show the mode |
+
+### Defect found only in production (audit B3-4)
+
+With a real `VITE_SENTRY_DSN`, browser tracing added `sentry-trace` and `baggage` headers to API requests, and the CORS middleware rejected the preflight:
+
+```
+Access to fetch at 'https://lab06-api.onrender.com/api/v2/posts' from origin 'https://lab06-web-application-edxi.vercel.app' has been blocked by CORS policy: Request header field sentry-trace is not allowed by Access-Control-Allow-Headers in preflight response.
+Access to fetch at 'https://lab06-api.onrender.com/api/v2/media/sign' from origin 'https://lab06-web-application-edxi.vercel.app' has been blocked by CORS policy: Request header field baggage is not allowed by Access-Control-Allow-Headers in preflight response.
+```
+
+Screenshot `screenshots/cors-sentry-headers-blocked.png`. Fixed in `7008e5e` (API 46 tests); after the Render redeploy the feed loaded and the post above was created.
+
+### Dashboard-only settings (not in the repo)
+
+| Service | Setting | Value | Reason |
+|---------|---------|-------|--------|
+| Vercel | Install Command | `cd ../.. && npm ci --include=dev` | the first build failed with `sh: line 1: tsc: command not found`; TypeScript lives in the root `package.json` of the workspace |
+| Vercel | Build Command | `cd ../.. && npm run build -w apps/web` | build from the workspace root |
+| Vercel | Node.js Version | 24.x | chosen during setup (Firebase 13 needs >= 24.12); CI and Render run Node 26 |
+| Vercel | Production branch | `homework/3` | the default `main` holds only the scaffold |
+| Vercel | `VITE_*` variables | API URL, Firebase, Pusher, Sentry DSN, sample rate 0.2 | baked in at build time |
+| Render | secrets | `MONGODB_URI`, Firebase service account, Cloudinary, Pusher; `CLIENT_ORIGIN` = the Vercel production URL | `sync: false` in `render.yaml` |
+
+Not done: Vercel preview deployments are not in the CORS allow-list or the Firebase authorized domains, so only the production URL works end to end.

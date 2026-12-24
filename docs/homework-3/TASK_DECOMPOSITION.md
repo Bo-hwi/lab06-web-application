@@ -46,7 +46,7 @@ Data policy: **Man Dan FC is treated as a fictional club.** Every match, table r
 | T5 | GitHub Actions quality gate | T4 | done | CI runs green |
 | T6 | Sentry error and Web Vitals observability | T2 | done | `observability.test.tsx` (3) |
 | T7 | CORS + deploy config (Vercel, Render) | T5 | done | `cors.test.ts` (3) |
-| T8 | Deploy, Lighthouse, Sentry evidence, verification and audit | all | partial | deploy and Sentry dashboard `NOT RUN`, see `VERIFICATION.md` |
+| T8 | Deploy, Lighthouse, Sentry evidence, verification and audit | all | done | Render + Vercel live, Sentry issue LAB06-WEB-1, Lighthouse Accessibility 100 on production |
 
 ## 5. Commit record
 
@@ -61,7 +61,10 @@ Data policy: **Man Dan FC is treated as a fictional club.** Every match, table r
 | 6 | `ci: quality gate with typecheck, lint, vitest and playwright axe` | `dd98891` |
 | 7 | `feat: sentry error boundary and browser tracing behind env config` | `ded0f91` |
 | 8 | `feat: cors allow-list and vercel plus render deploy config` | `a00daef` |
-| 9 | `docs: record homework 3 verification and ai failure audit` | this commit |
+| 9 | `docs: record homework 3 verification and ai failure audit` | `e5c19de` |
+| 10 | `chore: trigger vercel production deploy` (empty) | `4e0f7be` |
+| 11 | `fix: allow sentry tracing headers through the cors preflight` (audit B3-4) | `7008e5e` |
+| 12 | `docs: record homework 3 production deploy evidence` | this commit |
 
 ## 6. Completion criteria
 

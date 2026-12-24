@@ -355,6 +355,21 @@ None reproduced. The slide 32 issues were avoided up front and are listed under 
    ```
    The CI workflow installs both explicitly. CI runs 51411702311, 51413087404 and 51415887748 succeeded. Commit: `dd98891`.
 
+#### B3-4 — CORS allow-list rejects the headers that Sentry tracing adds (2026-12-24)
+
+1. **Prompt issued**: commit 7, "Add Sentry browser tracing with trace propagation to our API", then commit 8, "Add a CORS allow-list for the deployed web origin."
+2. **Faulty AI output**: `tracePropagationTargets` included the API origin, while the CORS middleware allowed only two request headers:
+   ```ts
+   res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type');
+   ```
+   On production, every API call failed at preflight:
+   ```
+   Access to fetch at 'https://lab06-api.onrender.com/api/v2/posts' from origin 'https://lab06-web-application-edxi.vercel.app' has been blocked by CORS policy: Request header field sentry-trace is not allowed by Access-Control-Allow-Headers in preflight response.
+   ```
+   The page showed "Could not load the feed: Failed to fetch (lab06-api.onrender.com)".
+3. **Root cause**: the two features were written and tested separately. Sentry adds `sentry-trace` and `baggage` only when a DSN is set, and the E2E build sets `VITE_SENTRY_DSN` to empty, so no test ever sent those headers to the API. The CORS unit test checked only `authorization,content-type`.
+4. **Verified manual fix**: `sentry-trace` and `baggage` added to the allowed headers, plus a preflight test that requests exactly those headers. API `Tests  46 passed (46)`. After the Render redeploy, the production feed loaded and a post was created with a clean console (`docs/homework-3/screenshots/production-feed-post.png`). Commit: `7008e5e`.
+
 ### (C) Anticipated risks, not observed
 
 The slide 32 sample was not run; each risk below was avoided in the design (`docs/homework-3/TASK_DECOMPOSITION.md`, conflicts C1–C5).
