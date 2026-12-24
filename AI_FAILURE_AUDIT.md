@@ -474,3 +474,20 @@ The slide 32 sample was not run; each risk below was avoided in the design (`doc
 2. **Faulty AI output**: the form set the message when a post was queued and cleared it only on the next submit. The page showed "You are offline. The post is saved on this device and will be sent when you are back online." above a post that was already saved (`posts` 201).
 3. **Root cause**: the queue hook, not the form, sends the post, and nothing told the form that its message was out of date.
 4. **Verified fix**: the form clears the message on the window `online` event. Test `clears the offline message when the browser is back online` failed before the fix and passes after it. Commit: `68e42e3`.
+
+#### B-A4-1 — Planned CSP used an invalid wildcard (2026-12-24)
+
+1. **Prompt issued**: write the bonus plan; allow Pusher in the web Content-Security-Policy.
+2. **Faulty AI output**: the plan listed `wss://ws-*.pusher.com` and `https://sockjs-*.pusher.com`.
+3. **Root cause**: glob syntax was assumed. In CSP a wildcard may only be the whole leftmost label (`*.pusher.com`), so a browser ignores such a source and would block the realtime connection.
+4. **Verified fix**: found in review, before the policy was written; `wss://*.pusher.com` is used. With the policy enforced and the real configuration, Chromium reported `pusher: ws-ap1.pusher.com subscribed` and `violations: 0`. Commit: `b3857f0`.
+
+#### B-A4-2 — "Source" link smaller than the 44 px target (2026-12-24)
+
+1. **Prompt issued**: homework 1, build the case timeline with a source link per story. Found during bonus A4.
+2. **Faulty AI output**: a plain inline `<a>`, although buttons and navigation links had a 44 px minimum:
+   ```
+   +   "A \"Source\" 48x21",
+   ```
+3. **Root cause**: the link exists only after a story is opened, and no earlier check measured target sizes in that state.
+4. **Verified fix**: minimum size for links in the story panel, and a test that opens a story first. Commit: `6aa00e5`.
