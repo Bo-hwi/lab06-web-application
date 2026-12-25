@@ -475,6 +475,13 @@ The slide 32 sample was not run; each risk below was avoided in the design (`doc
 3. **Root cause**: the queue hook, not the form, sends the post, and nothing told the form that its message was out of date.
 4. **Verified fix**: the form clears the message on the window `online` event. Test `clears the offline message when the browser is back online` failed before the fix and passes after it. Commit: `68e42e3`.
 
+#### B-A3-1 — Default Gemini model does not exist on the v1 API (2026-12-25)
+
+1. **Prompt issued**: bonus A3, review a pull request through the Gemini Interactions API.
+2. **Faulty AI output**: `const model = env['QA_AGENT_MODEL'] || 'gemini-flash-latest';`
+3. **Root cause**: the model name was copied from the homework 2 agent, whose SDK calls `v1beta`. `@google/genai` 3.12 calls `v1`, which answered `404 Model 'gemini-flash-latest' not found`. All tests use a mock model, so none could see it; the first real pull request did.
+4. **Verified fix**: `gemini-3.8-flash`, which the Interactions API documentation lists. The next workflow run posted a summary written by that model. Commit: `50825eb`.
+
 #### B-A4-1 — Planned CSP used an invalid wildcard (2026-12-24)
 
 1. **Prompt issued**: write the bonus plan; allow Pusher in the web Content-Security-Policy.

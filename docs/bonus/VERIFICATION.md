@@ -15,11 +15,14 @@ Only output that was actually run is recorded here. Windows, Node 26.12.1, 2026-
 | Lighthouse accessibility, `/` and `/man-dan` | `npx lighthouse@13.9.1` | 100 and 100 | A4 |
 | Migrations over a PostgreSQL socket (PGlite) | `npm run db:deploy -w apps/api` | "All migrations have been successfully applied." | A2 |
 | PR review, dry run | `npm run review:pr -w packages/mcp-audit-server` | table in `A3.md` | A3 |
+| Migration and first admin on Neon, 2026-12-25 | `npm run db:deploy`, `npm run rbac:first-admin` | applied; 1 admin, 1 audit row | A2 |
+| PR review on [pull request 1](https://github.com/Bo-hwi/lab06-web-application/pull/1), 2026-12-25 | workflow `pr-review.yml` at `50825eb` | comment with the checks table and a Gemini summary | A3 |
+
+CI on GitHub at `50825eb`: success ([push](https://github.com/Bo-hwi/lab06-web-application/actions/runs/51759531080), [pull request](https://github.com/Bo-hwi/lab06-web-application/actions/runs/51759538502)).
 
 ## Needs the repository owner
 
 | Item | What is needed |
 |------|----------------|
-| Roles and audit log on a hosted database | `DATABASE_URL` from Neon |
-| AI summary in the PR review | New `GEMINI_API_KEY` secret and a pull request |
+| Roles and audit log in production | `DATABASE_URL` in the API host's environment, after this branch is deployed |
 | Security headers in production, then an enforcing CSP | Deploying this branch |
