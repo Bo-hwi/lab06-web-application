@@ -5,6 +5,7 @@
  * BASE_REF         git ref to compare with (default origin/main)
  * PREVIEW_URLS     comma-separated localhost URLs of the running preview build
  * GEMINI_API_KEY   optional; without it the comment has no AI summary
+ * QA_AGENT_MODEL   optional model id; it must exist on the v1 API (gemini-flash-latest is not found there)
  */
 import { execFileSync } from 'node:child_process';
 import { GoogleGenAI } from '@google/genai';
@@ -22,7 +23,7 @@ const git = (...args: string[]) => execFileSync('git', args, { cwd: repoRoot, en
 
 async function summarize(client: Client, report: AuditReport, range: string): Promise<AiSummary> {
   if (!env['GEMINI_API_KEY']) return { status: 'skipped', reason: 'GEMINI_API_KEY is not configured' };
-  const model = env['QA_AGENT_MODEL'] || 'gemini-flash-latest';
+  const model = env['QA_AGENT_MODEL'] || 'gemini-3.8-flash';
   try {
     const { interactions } = new GoogleGenAI({ apiKey: env['GEMINI_API_KEY'] });
     const diff = git('diff', range, '--', '.', ':(exclude)package-lock.json');
