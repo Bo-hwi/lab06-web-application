@@ -7,6 +7,7 @@ import { ErrorFallback } from './components/ErrorFallback';
 import { readObservabilityConfig, readPusherConfig } from './lib/env';
 import { createFirebaseAuthClient } from './lib/firebaseAuthClient';
 import { initObservability } from './lib/observability';
+import { createBrowserStore } from './lib/offlineQueue';
 import './styles.css';
 
 initObservability(readObservabilityConfig());
@@ -17,12 +18,13 @@ if (!container) {
 }
 
 const authClient = createFirebaseAuthClient();
+const submissionStore = createBrowserStore();
 
 createRoot(container).render(
   <StrictMode>
     <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
       <BrowserRouter>
-        <Root authClient={authClient} realtime={readPusherConfig()} />
+        <Root authClient={authClient} realtime={readPusherConfig()} submissionStore={submissionStore} />
       </BrowserRouter>
     </Sentry.ErrorBoundary>
   </StrictMode>,

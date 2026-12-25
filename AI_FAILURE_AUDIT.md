@@ -212,7 +212,7 @@ None observed.
 #### C1-3 — Slide 25 size schema allows zero, negative, and fractional sizes (2026-12-13)
 
 - **Risk**: `z.number().max(5 * 1024 * 1024)` accepts `0`, `-1` and `10.5`.
-- **Mitigation**: `z.number().int().positive().max(...)`; tests cover zero and fractional sizes → 400. The slide schema itself was not run.
+- **Mitigation**: `z.number().int().positive().max(...)`; tests cover zero and fractional sizes → 400. Found by reading the slide schema.
 
 #### C1-4 — A Cloudinary signature cannot enforce the declared file size (2026-12-13)
 
@@ -228,12 +228,12 @@ None observed.
 #### C1-6 — Slide 23 `useState(initialPosts)` (2026-12-13)
 
 - **Risk**: state seeded from a prop ignores posts that arrive after the first render, leaving the feed empty.
-- **Mitigation**: reducer with `FEED_LOADED`; regression test "shows posts that arrive after the first render". The slide hook itself was not run, so this stays in (C).
+- **Mitigation**: reducer with `FEED_LOADED`; regression test "shows posts that arrive after the first render". Found by reading the slide hook, so this stays in (C).
 
 #### C1-7 — Slide 24 sends `Bearer undefined` when signed out (2026-12-13)
 
 - **Risk**: `auth.currentUser?.getIdToken()` returns `undefined`, which becomes the header `Bearer undefined`.
-- **Mitigation**: the client never sends a request without a token (`getIdToken()` returns `null`, the form shows "Sign in"), and the API guard rejects the literal `undefined` with 401 (tested). The slide component itself was not run.
+- **Mitigation**: the client never sends a request without a token (`getIdToken()` returns `null`, the form shows "Sign in"), and the API guard rejects the literal `undefined` with 401 (tested). Found by reading the slide component.
 
 ---
 
@@ -279,7 +279,7 @@ None observed.
 #### C2-1 — Slide 26 `check_env_leaks` is a stub with `catch (err: any)` (2026-12-13)
 
 - **Risk**: the slide tool returns "Clean" without scanning, and `err: any` violates the rubric's zero-`any` rule.
-- **Mitigation**: `scan_env_secrets` really scans (5 rules + un-ignored `.env`) and is tested with planted secrets; ESLint `no-explicit-any` is an error. The slide code itself was not run.
+- **Mitigation**: `scan_env_secrets` really scans (5 rules + un-ignored `.env`) and is tested with planted secrets; ESLint `no-explicit-any` is an error. Found by reading the slide code.
 
 #### C2-2 — Approval key that does not match the tool name (2026-12-13)
 
@@ -289,7 +289,7 @@ None observed.
 #### C2-3 — Slide 27 model id needs an AI Gateway key (2026-12-13)
 
 - **Risk**: `'anthropic/claude-3-5-sonnet-20241022'` as a plain string routes through the Vercel AI Gateway and names a retired model.
-- **Mitigation**: `@ai-sdk/google` with the model from `QA_AGENT_MODEL`. Not run against the slide string.
+- **Mitigation**: `@ai-sdk/google` with the model from `QA_AGENT_MODEL`. Found by reading the slide.
 
 #### C2-4 — Text-based JSX rewrite in `propose_a11y_patch` (2026-12-13)
 
@@ -372,7 +372,7 @@ None reproduced. The slide 32 issues were avoided up front and are listed under 
 
 ### (C) Anticipated risks, not observed
 
-The slide 32 sample was not run; each risk below was avoided in the design (`docs/homework-3/TASK_DECOMPOSITION.md`, conflicts C1–C5).
+The risks below were found by reading the slide 32 sample; each was avoided in the design (`docs/homework-3/TASK_DECOMPOSITION.md`, conflicts C1–C5).
 
 #### C3-1 — Slide 32 CI uses Node 20 (2026-12-24)
 
@@ -398,3 +398,103 @@ The slide 32 sample was not run; each risk below was avoided in the design (`doc
 
 - **Risk**: invented results attributed to a real club would be misinformation.
 - **Mitigation**: Man Dan FC and every opponent are fictional; the page and the fixtures say "Fictional sample fixtures", checked by a unit test and E2E.
+
+---
+
+## Bonus
+
+### (B) Observed AI failures in this session
+
+#### B-A1-1 — Double-submit guard relied on React state only (2026-12-24)
+
+1. **Prompt issued**: homework 1, build the evidence upload form with an optimistic post. Found during bonus A1 (slide 36, "Double-Submit Races").
+2. **Faulty AI output**: the only guard was state, used to disable the button:
+   ```ts
+   const busy = phase !== 'idle';
+   ```
+   Two submits in one tick sent two requests. With the new guard removed, the test fails:
+   ```
+   × two submits in the same tick send one request 329ms
+   AssertionError: expected [ Array(2) ] to have a length of 1 but got 2
+   ```
+3. **Root cause**: a state update is visible only after the next render, so both submits read `phase === 'idle'`. Each submit also created its own `clientRequestId`, so the unique index on the server could not catch it.
+4. **Verified fix**: `submittingRef` is checked and set before the first `await`. Test `two submits in the same tick send one request` in `offlineFlow.test.tsx`. Commit: `96ca438`.
+
+#### B-A1-2 — Queued post sent twice after a reload (2026-12-24)
+
+1. **Prompt issued**: bonus A1, restore the offline queue after a reload and flush it on `online` or sign-in.
+2. **Faulty AI output**: `useSubmissionQueue` checked the in-flight set, then awaited the token, then claimed the item:
+   ```ts
+   if (!store || inFlight.current.has(item.clientRequestId)) return;
+   const token = await authClient.getIdToken();
+   if (!token) return; // Signed out: keep it queued until the user signs in again.
+
+   inFlight.current.add(item.clientRequestId);
+   ```
+   ```
+   AssertionError: expected [ 'req-1', 'req-1', 'req-2' ] to deeply equal [ 'req-1', 'req-2' ]
+   ```
+3. **Root cause**: check and claim were separated by an `await`, the same mistake as B-A1-1. The flush on mount and the flush on sign-in run together, so both passed the check. The server would have returned the same post, but the image would have been uploaded to Cloudinary twice. The 77 existing tests passed because none mounted the queue with a waiting offline post and a signed-in user.
+4. **Verified fix**: claim before the first `await`, then read the item from the store again. Test `sends each queued post once when mounted with a signed-in user`. Commit: `8ac1b8b`.
+
+#### B-A1-3 — One user's queued post sent from another user's account (2026-12-24)
+
+1. **Prompt issued**: same as B-A1-2.
+2. **Faulty AI output**: `QueuedSubmission` stored `username` but no `uid`, and the queue used the token of whoever was signed in. With a post queued by Alice and Bob signed in:
+   ```
+   AssertionError: expected "sendSubmission" to not be called at all, but actually been called 2 times
+   ```
+3. **Root cause**: the queue was designed for one user per device. The API takes the author from the token, so Alice's post would have been published as Bob's.
+4. **Verified fix**: the author's `uid` is stored and compared before and after the token is read; Retry by another user shows "Sign in as Alice to send this post." Test `never sends one user's queued post from another user's account`. Commit: `8ac1b8b`.
+
+#### B-A1-4 — Card stuck on "Posting…" when IndexedDB rejects the write (2026-12-24)
+
+1. **Prompt issued**: bonus A1, keep a post in IndexedDB when the network fails.
+2. **Faulty AI output**: `await store.put({ … })` ran inside the `catch` block with no error handling. With `put` rejecting with `QuotaExceededError`, the "Not posted" card never appeared:
+   ```
+   TestingLibraryElementError: Unable to find an element with the text: Not posted.
+   ```
+3. **Root cause**: storage was assumed never to fail. The rejection skipped both the `OPTIMISTIC_QUEUED` and the `OPTIMISTIC_FAILED` dispatch, which is the "Ghost Rollback" of slide 36.
+4. **Verified fix**: a failed write marks the card as failed and leaves the form filled in. Test `shows "Not posted" and keeps the form when the device cannot store an offline post`. Commit: `8ac1b8b`.
+
+#### B-A1-5 — Unsent card hidden when the feed cannot be loaded (2026-12-24)
+
+1. **Prompt issued**: bonus A1, keep unsent posts visible with "Pending sync" or "Not posted". Found in the manual test, with the API not running.
+2. **Faulty AI output**: the whole stream, including pending cards, was rendered only after a successful load:
+   ```tsx
+   {feed.status === 'ready' && (
+   ```
+   The page showed "Could not load the feed: Request failed with status 502" and no card, although the form said the post was saved on the device.
+3. **Root cause**: the condition was written in homework 1 for server posts only and was not revisited when device-local cards were added.
+4. **Verified fix**: the stream is shown whenever there are posts or pending cards. Test `shows a waiting card even when the feed cannot be loaded` failed before the fix and passes after it. Commit: `68e42e3`.
+
+#### B-A1-6 — "You are offline" stayed after the post was sent (2026-12-24)
+
+1. **Prompt issued**: same as B-A1-5. Found in the manual test.
+2. **Faulty AI output**: the form set the message when a post was queued and cleared it only on the next submit. The page showed "You are offline. The post is saved on this device and will be sent when you are back online." above a post that was already saved (`posts` 201).
+3. **Root cause**: the queue hook, not the form, sends the post, and nothing told the form that its message was out of date.
+4. **Verified fix**: the form clears the message on the window `online` event. Test `clears the offline message when the browser is back online` failed before the fix and passes after it. Commit: `68e42e3`.
+
+#### B-A3-1 — Default Gemini model does not exist on the v1 API (2026-12-25)
+
+1. **Prompt issued**: bonus A3, review a pull request through the Gemini Interactions API.
+2. **Faulty AI output**: `const model = env['QA_AGENT_MODEL'] || 'gemini-flash-latest';`
+3. **Root cause**: the model name was copied from the homework 2 agent, whose SDK calls `v1beta`. `@google/genai` 3.12 calls `v1`, which answered `404 Model 'gemini-flash-latest' not found`. All tests use a mock model, so none could see it; the first real pull request did.
+4. **Verified fix**: `gemini-3.8-flash`, which the Interactions API documentation lists. The next workflow run posted a summary written by that model. Commit: `50825eb`. The homework 2 agent now has the same default.
+
+#### B-A4-1 — Planned CSP used an invalid wildcard (2026-12-24)
+
+1. **Prompt issued**: write the bonus plan; allow Pusher in the web Content-Security-Policy.
+2. **Faulty AI output**: the plan listed `wss://ws-*.pusher.com` and `https://sockjs-*.pusher.com`.
+3. **Root cause**: glob syntax was assumed. In CSP a wildcard may only be the whole leftmost label (`*.pusher.com`), so a browser ignores such a source and would block the realtime connection.
+4. **Verified fix**: found in review, before the policy was written; `wss://*.pusher.com` is used. With the policy enforced and the real configuration, Chromium reported `pusher: ws-ap1.pusher.com subscribed` and `violations: 0`. Commit: `b3857f0`.
+
+#### B-A4-2 — "Source" link smaller than the 44 px target (2026-12-24)
+
+1. **Prompt issued**: homework 1, build the case timeline with a source link per story. Found during bonus A4.
+2. **Faulty AI output**: a plain inline `<a>`, although buttons and navigation links had a 44 px minimum:
+   ```
+   +   "A \"Source\" 48x21",
+   ```
+3. **Root cause**: the link exists only after a story is opened, and no earlier check measured target sizes in that state.
+4. **Verified fix**: minimum size for links in the story panel, and a test that opens a story first. Commit: `6aa00e5`.

@@ -6,12 +6,20 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "dev:memory": "tsx --env-file-if-exists=.env src/devMemory.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "generate": "prisma generate",
+    "build": "npm run generate && tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "typecheck": "npm run generate && tsc -p tsconfig.json",
+    "pretest": "npm run generate",
+    "test": "vitest run",
+    "db:deploy": "prisma migrate deploy",
+    "rbac:first-admin": "tsx --env-file-if-exists=.env src/rbac/firstAdmin.ts",
+    "predev": "npm run generate",
+    "predev:memory": "npm run generate"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "~7.10.1",
+    "@prisma/client": "~7.10.1",
     "cloudinary": "^2.11.0",
     "express": "^5.3.0",
     "firebase-admin": "^14.6.0",
@@ -21,11 +29,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "~0.6.4",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",
     "mongodb-memory-server": "^12.0.0",
+    "pglite-prisma-adapter": "~0.7.2",
+    "prisma": "~7.10.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.16",
     "vitest": "^5.1.2"

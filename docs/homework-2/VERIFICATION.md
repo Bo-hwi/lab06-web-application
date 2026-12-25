@@ -1,6 +1,6 @@
 # Homework 2 — Verification
 
-Only output that was actually run and pasted is recorded here. Anything else is `NOT RUN` with a reason.
+Only output that was actually run and pasted is recorded here.
 
 Verified at `cc7dac3`, branch `homework/2`, on the student's Windows machine (Node 26.12.1).
 
@@ -41,13 +41,20 @@ Verified at `cc7dac3`, branch `homework/2`, on the student's Windows machine (No
 | `maxSteps` (slide 29 #3) | variant copied into `qaAgent.ts` | `error TS2353: ... 'maxSteps' does not exist in type 'ToolLoopAgentSettings<never, ToolSet, Context, never>'` | typecheck clean; `git status --short` empty |
 | `page.accessibility.snapshot()` (slide 31) | variant copied into `auditWcagRoute.ts` | `error TS2339: Property 'accessibility' does not exist on type 'Page'` | same |
 
-## Not run
+## Completed later, 2026-12-25
 
-| Item | Reason |
-|------|--------|
-| QA agent against a real LLM (`npm run agent -w packages/mcp-audit-server`) | Gemini key was exposed in chat during setup and must be replaced before use; agent behaviour (15-step bound, approval gate) is covered by mock-model tests |
-| `audit_wcag_route` against the running homework 1 page | the web dev server was not running during the live check (`net::ERR_CONNECTION_REFUSED`); the tool is verified in a real browser by `auditWcagRoute.live.test.ts` |
-| Playwright MCP `browser_snapshot` / Chrome DevTools MCP from an MCP host | needs an MCP-capable host (Claude Desktop, VS Code); configuration provided in `.mcp.json` |
+These items were open when homework 2 was submitted. They were run on the student's machine from `bonus/advanced`. The page was the production build at `http://localhost:4173/` with the API on an in-memory MongoDB.
+
+| Item | Actual result |
+|------|---------------|
+| QA agent against a real LLM | `src/agent/cli.ts` with `gemini-3.5-flash-lite`: exit 0, `(steps used: 2)`. It called `scan_env_secrets` (1 finding, the placeholder on line 20 of this file) and `audit_wcag_buttons` (0 violations), and requested no write. Its report also says "git history", which the tool does not scan |
+| `audit_wcag_route` against the running evidence feed | `violationCount: 0`, ARIA snapshot returned |
+| `@playwright/mcp@0.0.87` | 25 tools; `browser_navigate` and `browser_snapshot` returned the feed's accessibility tree |
+| `chrome-devtools-mcp@1.16.0` | 37 tools; `navigate_page` and `take_snapshot` returned the same page |
+
+The MCP servers have the versions pinned in `.mcp.json` and ran headless. The host was a script using `@modelcontextprotocol/client`, not a desktop application.
+
+The agent's first runs used `gemini-3.8-flash`. One gave no answer within 110 s and the next was refused: the free tier allows 20 requests per day for that model. `QA_AGENT_MODEL` selects another one.
 
 ## Rubric checklist (slide 33, agent block)
 
@@ -56,5 +63,5 @@ Verified at `cc7dac3`, branch `homework/2`, on the student's Windows machine (No
 | Functional MCP Server v2 built with `@modelcontextprotocol/server` | done — 4 tools, `registerTool`, Zod input/output schemas, stdio |
 | ToolLoopAgent with explicit `stopWhen: isStepCount(15)` | done — tested |
 | Enforced `toolApproval` for mutating operations | done — `propose_a11y_patch: 'user-approval'`, tested; tool itself never edits source |
-| Clean Playwright MCP integration | partial — own Playwright + axe tool tested in a real browser; `@playwright/mcp` configured in `.mcp.json`, not run from a host |
+| Clean Playwright MCP integration | done — own Playwright + axe tool tested in a real browser; `@playwright/mcp` driven by a scripted MCP client (see above) |
 | Standardized root AGENTS.md | done — stack, pipeline, forbidden patterns, MCP tool permissions |

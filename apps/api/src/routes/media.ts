@@ -3,6 +3,8 @@ import type { RequestHandler } from 'express';
 import { v2 as cloudinary } from 'cloudinary';
 import { z } from 'zod';
 import { HttpError } from '../middleware/httpError.js';
+import { rateLimitByUser } from '../middleware/rateLimit.js';
+import type { RateLimiter } from '../middleware/rateLimit.js';
 import { IMAGE_FORMATS, IMAGE_MIME_TYPES } from '../media/imageTypes.js';
 
 export const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
@@ -22,10 +24,10 @@ export function evidenceFolder(uid: string): string {
   return `evidence-feed/${uid}`;
 }
 
-export function createMediaRouter(requireAuth: RequestHandler, config: CloudinaryConfig): Router {
+export function createMediaRouter(requireAuth: RequestHandler, config: CloudinaryConfig, limiter: RateLimiter): Router {
   const router = Router();
 
-  router.post('/sign', requireAuth, (req, res) => {
+  router.post('/sign', requireAuth, rateLimitByUser(limiter), (req, res) => {
     const user = req.user;
     if (!user) throw new HttpError(401, 'Not authenticated');
 

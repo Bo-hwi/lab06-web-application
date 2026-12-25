@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { createCloudinaryAvatarUploader } from './cloudinaryAvatar.js';
 import { createFirebaseVerifier } from './firebase.js';
+import { createPostgresClient } from './rbac/postgres.js';
+import { createRbacService } from './rbac/rbacService.js';
 import { createPusherPublisher, noopPublisher } from './realtime.js';
 import type { CloudinaryConfig } from './routes/media.js';
 
@@ -34,6 +36,10 @@ const publishPost =
     : noopPublisher;
 if (publishPost === noopPublisher) console.warn('PUSHER_* not set: realtime broadcasts are disabled');
 
+const databaseUrl = process.env['DATABASE_URL'];
+const rbac = databaseUrl ? createRbacService(createPostgresClient(databaseUrl)) : undefined;
+if (!rbac) console.warn('DATABASE_URL not set: the admin role and audit routes are disabled');
+
 await mongoose.connect(mongoUri);
 console.log('MongoDB connected');
 
@@ -43,6 +49,7 @@ createApp({
   uploadAvatar: createCloudinaryAvatarUploader(cloudinaryConfig),
   publishPost,
   allowedOrigins,
+  ...(rbac ? { rbac } : {}),
 }).listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
 });

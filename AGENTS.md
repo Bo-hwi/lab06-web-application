@@ -11,6 +11,7 @@ Closest `AGENTS.md` to the edited file wins; this root file applies everywhere e
 | Monorepo | npm workspaces: `apps/web`, `apps/api`, `packages/*`, `tests/e2e` |
 | Frontend | React 19 (`createRoot`), Vite 8, TypeScript 6.0 strict, Zod 4 |
 | Backend | Express 5 (native async errors), Mongoose 8, Zod 4 |
+| Relational data | PostgreSQL through Prisma 7.10 (roles, moderation audit log); optional, on only with `DATABASE_URL` |
 | Auth | Firebase modular SDK (client) + `firebase-admin` modular (server) |
 | Media | Cloudinary signed direct upload (binary never passes through the API) |
 | Realtime | Pusher delta events, deduplicated by `_id` and `clientRequestId` |
@@ -19,6 +20,8 @@ Closest `AGENTS.md` to the edited file wins; this root file applies everywhere e
 
 TypeScript is pinned to `~6.0.x` because `typescript-eslint` requires `<6.1.0`. Do not upgrade it to 7.x.
 Mongoose is pinned to 8.x. Do not install `mongoose@latest`.
+Prisma is pinned to `~7.10.x`: `prisma` 8 has no matching stable `@prisma/client`. The client is generated into `apps/api/src/generated` (gitignored) by `npm run generate -w apps/api`.
+`moderation_audit_log` is append-only: a trigger rejects `UPDATE`, `DELETE` and `TRUNCATE`. Do not remove it.
 
 ## Setup
 
@@ -75,6 +78,8 @@ Rules:
 
 - The QA agent (`src/agent/qaAgent.ts`) uses `stopWhen: isStepCount(15)` and `toolApproval: { propose_a11y_patch: 'user-approval' }`. Do not remove either.
 - Patches are applied by a human: `git apply --check <patch>` then `git apply <patch>`. `.agent-patches/` is gitignored.
+- The HTTP endpoint (`src/http.ts`, `POST /mcp`) is stateless, serves protocol 2026-07-28 only, binds to loopback and never registers a mutating tool. Keep the Origin and Host checks in front of it.
+- The PR reviewer (`src/review/`, workflow `pr-review.yml`) only comments: no `contents: write`, no fork pull requests, at most 6 model rounds.
 - stdout is reserved for JSON-RPC frames. Use `console.error` for all logs in the server.
 - Expected tool failures return `isError: true` with a message; never `process.exit` from a tool.
 
@@ -84,6 +89,8 @@ Run:
 npm test -w packages/mcp-audit-server
 npm run dev -w packages/mcp-audit-server          # stdio server for an MCP host
 npm run agent -w packages/mcp-audit-server        # needs GOOGLE_GENERATIVE_AI_API_KEY
+npm run dev:http -w packages/mcp-audit-server     # POST http://127.0.0.1:3333/mcp
+npm run review:pr -w packages/mcp-audit-server    # prints the PR review (dry run)
 ```
 
 ## Commit and PR rules

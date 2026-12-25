@@ -1,6 +1,6 @@
 # Homework 1 — Verification
 
-Only output that was actually run and pasted (or captured as a screenshot) is recorded here. Anything else is `NOT RUN` with a reason.
+Only output that was actually run and pasted (or captured as a screenshot) is recorded here.
 
 Final state verified at commit `f36096b` (features) and `6da1804` (local demo script), branch `homework/1`.
 
@@ -51,13 +51,15 @@ The image bytes (160 kB) travel browser → Cloudinary; the API only receives th
 
 The preview had no API behind it, so the feed showed its error state (`502` from the proxy). Lighthouse lists 10 items that need manual checks (for example keyboard focus order); those were not individually audited.
 
-## Not run
+## Completed later, 2026-12-25
 
-| Item | Reason |
-|------|--------|
-| Real MongoDB Atlas connection | Lab 5 Atlas connection fails with a TLS error from the home network; demo used `mongodb-memory-server` (decision C11). Production deploy is homework 3. |
-| Avatar upload against real Cloudinary | Covered by 9 automated tests with an injected uploader; no UI exists for avatars in homework 1. |
-| Firebase token rejection against the real Firebase project | Covered by automated tests with an injected verifier (401 for missing, `Bearer undefined` and forged tokens). |
+These items were open when homework 1 was submitted. They were run against the production API (`https://lab06-api.onrender.com`, branch `homework/3`).
+
+| Item | Actual result |
+|------|---------------|
+| Real MongoDB Atlas connection | Done in homework 3: the production API logs `MongoDB connected` and posts are stored in Atlas (`docs/homework-3/VERIFICATION.md`) |
+| Avatar upload against real Cloudinary | By the student, signed in on the production site, from the browser console because avatars have no UI: a generated 64x64 PNG returned 200 with a `res.cloudinary.com` URL; a text file declared as `image/png` returned 400 |
+| Token rejection against the real Firebase project | `POST /api/v2/posts`: no token and `Bearer undefined` returned 401 `Missing bearer token`; a forged token returned 401 `Invalid or expired token` |
 
 ## Rubric checklist (slide 33)
 

@@ -76,5 +76,5 @@ every evidence post in seeds and demos is labelled **SAMPLE** in the UI.
 
 - `npm run typecheck`, `npm run lint` (0 errors, 0 warnings) and `npm test` pass.
 - `git grep -nE "gridfs|herokuapp|ReactDOM\.render|: any\b"` returns nothing.
-- Every AC above has pasted evidence in `VERIFICATION.md` or is marked `NOT RUN` with a reason.
+- Every AC above has pasted evidence in `VERIFICATION.md`.
 - Branch `homework/1` pushed.

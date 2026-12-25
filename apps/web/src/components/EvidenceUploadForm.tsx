@@ -1,21 +1,26 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Dispatch, FormEvent } from 'react';
-import { createPost, requestUploadSignature } from '../api/client';
 import type { AuthClient } from '../lib/authClient';
-import { uploadToCloudinary } from '../lib/cloudinaryUpload';
+import { isNetworkFailure } from '../lib/networkError';
+import type { SubmissionStore } from '../lib/offlineQueue';
+import { sendSubmission } from '../lib/sendSubmission';
+import type { SendPhase } from '../lib/sendSubmission';
 import { EVIDENCE_MIME_TYPES, validateEvidenceFile } from '../lib/uploadRules';
 import type { FeedAction } from '../state/feedReducer';
 
 export interface EvidenceUploadFormProps {
   authClient: AuthClient;
+  uid: string | null;
   username: string | null;
   dispatch: Dispatch<FeedAction>;
+  /** Where unsent submissions are kept. Without a store, a failed post is shown as failed but not kept. */
+  store?: SubmissionStore | null;
 }
 
-type Phase = 'idle' | 'signing' | 'uploading' | 'saving';
+type Phase = 'idle' | SendPhase;
 
 /** A local preview is a nicety: if the browser cannot create one, the upload still proceeds without it. */
-function createPreviewUrl(file: File): string | null {
+function createPreviewUrl(file: Blob): string | null {
   try {
     return typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null;
   } catch {
@@ -23,27 +28,46 @@ function createPreviewUrl(file: File): string | null {
   }
 }
 
-function revokePreviewUrl(url: string | null) {
-  if (url && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+/** File.arrayBuffer() is missing in some test DOMs; Response reads any Blob. */
+function readBytes(file: Blob): Promise<ArrayBuffer> {
+  return typeof file.arrayBuffer === 'function' ? file.arrayBuffer() : new Response(file).arrayBuffer();
 }
 
-export function EvidenceUploadForm({ authClient, username, dispatch }: EvidenceUploadFormProps) {
+export function EvidenceUploadForm({ authClient, uid, username, dispatch, store = null }: EvidenceUploadFormProps) {
   const headingId = useId();
   const fileId = useId();
   const captionId = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  // State updates are asynchronous, so two fast clicks can both see phase === 'idle'. A ref is updated at once.
+  const submittingRef = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
 
   const busy = phase !== 'idle';
   const signedIn = username !== null;
 
+  // The queue sends the post on this event, so the offline message is no longer true.
+  useEffect(() => {
+    const clearNotice = () => setNotice('');
+    window.addEventListener('online', clearNotice);
+    return () => window.removeEventListener('online', clearNotice);
+  }, []);
+
+  function resetForm() {
+    formRef.current?.reset();
+    setFile(null);
+    setCaption('');
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
+    setNotice('');
 
     if (!file) {
       setError('Choose an image first.');
@@ -60,39 +84,64 @@ export function EvidenceUploadForm({ authClient, username, dispatch }: EvidenceU
       return;
     }
 
-    const token = await authClient.getIdToken();
-    if (!token || !username) {
-      setError('Sign in to post evidence.');
-      return;
-    }
-
-    const clientRequestId = crypto.randomUUID();
-    const previewUrl = createPreviewUrl(file);
-    dispatch({
-      type: 'OPTIMISTIC_ADDED',
-      pending: { clientRequestId, username, caption: trimmedCaption, previewUrl },
-    });
-
+    submittingRef.current = true;
     try {
-      setPhase('signing');
-      setProgress(0);
-      const signature = await requestUploadSignature({ mimeType: file.type, size: file.size }, token);
+      const token = await authClient.getIdToken();
+      if (!token || !uid || !username) {
+        setError('Sign in to post evidence.');
+        return;
+      }
 
-      setPhase('uploading');
-      const mediaUrl = await uploadToCloudinary(file, signature, setProgress);
+      const clientRequestId = crypto.randomUUID();
+      const previewUrl = createPreviewUrl(file);
+      dispatch({
+        type: 'OPTIMISTIC_ADDED',
+        pending: { clientRequestId, username, caption: trimmedCaption, previewUrl, status: 'sending' },
+      });
 
-      setPhase('saving');
-      const post = await createPost({ caption: trimmedCaption, mediaUrl, clientRequestId }, token);
-
-      dispatch({ type: 'OPTIMISTIC_CONFIRMED', clientRequestId, post });
-      formRef.current?.reset();
-      setFile(null);
-      setCaption('');
-    } catch (err) {
-      dispatch({ type: 'OPTIMISTIC_FAILED', clientRequestId });
-      setError(err instanceof Error ? err.message : 'Upload failed.');
+      try {
+        setProgress(0);
+        const post = await sendSubmission({ clientRequestId, caption: trimmedCaption, file }, token, {
+          onPhase: setPhase,
+          onProgress: setProgress,
+        });
+        dispatch({ type: 'OPTIMISTIC_CONFIRMED', clientRequestId, post });
+        // The saved post shows the Cloudinary image; a queued or failed card keeps its preview until it is resolved.
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        resetForm();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Upload failed.';
+        const offline = isNetworkFailure(err);
+        let stored = false;
+        if (store) {
+          try {
+            await store.put({
+              clientRequestId,
+              uid,
+              caption: trimmedCaption,
+              username,
+              mimeType: file.type,
+              bytes: await readBytes(file),
+              queuedAt: Date.now(),
+              reason: offline ? 'offline' : 'failed',
+              ...(offline ? {} : { error: message }),
+            });
+            stored = true;
+          } catch {
+            // Quota or private mode: nothing was kept, so fall through to "failed" and leave the form filled in.
+          }
+        }
+        if (offline && stored) {
+          dispatch({ type: 'OPTIMISTIC_QUEUED', clientRequestId });
+          setNotice('You are offline. The post is saved on this device and will be sent when you are back online.');
+          resetForm();
+        } else {
+          dispatch({ type: 'OPTIMISTIC_FAILED', clientRequestId, error: message });
+          setError(message);
+        }
+      }
     } finally {
-      revokePreviewUrl(previewUrl);
+      submittingRef.current = false;
       setPhase('idle');
     }
   }
@@ -104,7 +153,7 @@ export function EvidenceUploadForm({ authClient, username, dispatch }: EvidenceU
         ? `Uploading image: ${progress}%`
         : phase === 'saving'
           ? 'Saving post…'
-          : '';
+          : notice;
 
   return (
     <section className="upload" aria-labelledby={headingId}>

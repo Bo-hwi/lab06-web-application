@@ -11,12 +11,16 @@
     "dev": "tsx src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "agent": "tsx src/agent/cli.ts"
+    "agent": "tsx src/agent/cli.ts",
+    "dev:http": "tsx src/http.ts",
+    "review:pr": "tsx src/review/cli.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.139",
     "@ai-sdk/mcp": "^2.0.115",
     "@axe-core/playwright": "^4.14.1",
+    "@google/genai": "~3.12.0",
+    "@modelcontextprotocol/client": "^2.5.0",
     "@modelcontextprotocol/server": "^2.5.0",
     "ai": "^7.1.5",
     "diff": "^9.0.0",
@@ -24,7 +28,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^22.20.8",
     "tsx": "^4.23.16",
     "vitest": "^5.1.2"

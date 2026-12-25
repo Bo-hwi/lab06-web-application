@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { UploadSignature } from '../api/client';
+import { NetworkError } from './networkError';
 
 const CloudinaryUploadResponseSchema = z.object({ secure_url: z.url() });
 
@@ -9,7 +10,7 @@ const CloudinaryUploadResponseSchema = z.object({ secure_url: z.url() });
  * The body is a native FormData: the browser writes the multipart Content-Type and boundary itself.
  */
 export function uploadToCloudinary(
-  file: File,
+  file: Blob,
   signature: UploadSignature,
   onProgress: (percent: number) => void,
 ): Promise<string> {
@@ -28,7 +29,7 @@ export function uploadToCloudinary(
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
-    xhr.onerror = () => reject(new Error('Network error while uploading the image'));
+    xhr.onerror = () => reject(new NetworkError('Network error while uploading the image'));
     xhr.onload = () => {
       if (xhr.status < 200 || xhr.status >= 300) {
         reject(new Error(`Image upload failed with status ${xhr.status}`));

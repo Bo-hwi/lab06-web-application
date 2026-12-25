@@ -1,6 +1,6 @@
 # Homework 3 — Verification
 
-Only output that was actually run is recorded here. Anything else is `NOT RUN` with a reason.
+Only output that was actually run is recorded here.
 
 Branch `homework/3`, student's Windows machine (Node 26.12.1, npm 11.20.0). Final code commit: `7008e5e`.
 
@@ -101,7 +101,7 @@ Live on 2026-12-24.
 | Part | Where | Evidence |
 |------|-------|----------|
 | API | Render Blueprint from `render.yaml`, branch `homework/3`, Node.js v26.15.1. URL `https://lab06-api.onrender.com` | Render log: `MongoDB connected`, `API listening on http://localhost:10000`, `==> Your service is live` (`screenshots/render-api-live.png`). `GET /api/health` → `{"status":"ok"}` |
-| Database | MongoDB Atlas cluster `lab5` (AWS Singapore, replica set, 3 nodes), non-SRV legacy URI, database `lab06`; Network Access `0.0.0.0/0` (Render free has no fixed IP) | the same URI connects from the student's machine: `OK connected` (this clears the homework 1 "Real MongoDB Atlas connection" not-run item; the TLS failure was specific to the older Lab 5 cluster) |
+| Database | MongoDB Atlas cluster `lab5` (AWS Singapore, replica set, 3 nodes), non-SRV legacy URI, database `lab06`; Network Access `0.0.0.0/0` (Render free has no fixed IP) | the same URI connects from the student's machine: `OK connected` (this clears the homework 1 "Real MongoDB Atlas connection" item; the TLS failure was specific to the older Lab 5 cluster) |
 | Web | Vercel, root `apps/web`, production branch `homework/3`, URL `https://lab06-web-application-edxi.vercel.app` | deployment `Ready` (`screenshots/vercel-production-ready.png`) |
 | Auth | Firebase authorized domain `lab06-web-application-edxi.vercel.app` | "Signed in as …" on production after Google sign-in |
 | Full flow | sign in → signed upload to Cloudinary → post saved in Atlas → feed | post "ploy test" shown at 24 Dec 2026, 19:24, console clean (`screenshots/production-feed-post.png`) |
