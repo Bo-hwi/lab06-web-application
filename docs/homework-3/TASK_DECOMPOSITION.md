@@ -70,4 +70,4 @@ Data policy: **Man Dan FC is treated as a fictional club.** Every match, table r
 
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e` pass locally; CI green on GitHub.
 - No secret in the repo or the client bundle; Sentry DSN and `VITE_*` values set only in Vercel/Render settings.
-- Every AC has evidence in `VERIFICATION.md` or is `NOT RUN` with a reason.
+- Every AC has evidence in `VERIFICATION.md`.

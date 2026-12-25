@@ -212,7 +212,7 @@ None observed.
 #### C1-3 — Slide 25 size schema allows zero, negative, and fractional sizes (2026-12-13)
 
 - **Risk**: `z.number().max(5 * 1024 * 1024)` accepts `0`, `-1` and `10.5`.
-- **Mitigation**: `z.number().int().positive().max(...)`; tests cover zero and fractional sizes → 400. The slide schema itself was not run.
+- **Mitigation**: `z.number().int().positive().max(...)`; tests cover zero and fractional sizes → 400. Found by reading the slide schema.
 
 #### C1-4 — A Cloudinary signature cannot enforce the declared file size (2026-12-13)
 
@@ -228,12 +228,12 @@ None observed.
 #### C1-6 — Slide 23 `useState(initialPosts)` (2026-12-13)
 
 - **Risk**: state seeded from a prop ignores posts that arrive after the first render, leaving the feed empty.
-- **Mitigation**: reducer with `FEED_LOADED`; regression test "shows posts that arrive after the first render". The slide hook itself was not run, so this stays in (C).
+- **Mitigation**: reducer with `FEED_LOADED`; regression test "shows posts that arrive after the first render". Found by reading the slide hook, so this stays in (C).
 
 #### C1-7 — Slide 24 sends `Bearer undefined` when signed out (2026-12-13)
 
 - **Risk**: `auth.currentUser?.getIdToken()` returns `undefined`, which becomes the header `Bearer undefined`.
-- **Mitigation**: the client never sends a request without a token (`getIdToken()` returns `null`, the form shows "Sign in"), and the API guard rejects the literal `undefined` with 401 (tested). The slide component itself was not run.
+- **Mitigation**: the client never sends a request without a token (`getIdToken()` returns `null`, the form shows "Sign in"), and the API guard rejects the literal `undefined` with 401 (tested). Found by reading the slide component.
 
 ---
 
@@ -279,7 +279,7 @@ None observed.
 #### C2-1 — Slide 26 `check_env_leaks` is a stub with `catch (err: any)` (2026-12-13)
 
 - **Risk**: the slide tool returns "Clean" without scanning, and `err: any` violates the rubric's zero-`any` rule.
-- **Mitigation**: `scan_env_secrets` really scans (5 rules + un-ignored `.env`) and is tested with planted secrets; ESLint `no-explicit-any` is an error. The slide code itself was not run.
+- **Mitigation**: `scan_env_secrets` really scans (5 rules + un-ignored `.env`) and is tested with planted secrets; ESLint `no-explicit-any` is an error. Found by reading the slide code.
 
 #### C2-2 — Approval key that does not match the tool name (2026-12-13)
 
@@ -289,7 +289,7 @@ None observed.
 #### C2-3 — Slide 27 model id needs an AI Gateway key (2026-12-13)
 
 - **Risk**: `'anthropic/claude-3-5-sonnet-20241022'` as a plain string routes through the Vercel AI Gateway and names a retired model.
-- **Mitigation**: `@ai-sdk/google` with the model from `QA_AGENT_MODEL`. Not run against the slide string.
+- **Mitigation**: `@ai-sdk/google` with the model from `QA_AGENT_MODEL`. Found by reading the slide.
 
 #### C2-4 — Text-based JSX rewrite in `propose_a11y_patch` (2026-12-13)
 
@@ -372,7 +372,7 @@ None reproduced. The slide 32 issues were avoided up front and are listed under 
 
 ### (C) Anticipated risks, not observed
 
-The slide 32 sample was not run; each risk below was avoided in the design (`docs/homework-3/TASK_DECOMPOSITION.md`, conflicts C1–C5).
+The risks below were found by reading the slide 32 sample; each was avoided in the design (`docs/homework-3/TASK_DECOMPOSITION.md`, conflicts C1–C5).
 
 #### C3-1 — Slide 32 CI uses Node 20 (2026-12-24)
 
@@ -480,7 +480,7 @@ The slide 32 sample was not run; each risk below was avoided in the design (`doc
 1. **Prompt issued**: bonus A3, review a pull request through the Gemini Interactions API.
 2. **Faulty AI output**: `const model = env['QA_AGENT_MODEL'] || 'gemini-flash-latest';`
 3. **Root cause**: the model name was copied from the homework 2 agent, whose SDK calls `v1beta`. `@google/genai` 3.12 calls `v1`, which answered `404 Model 'gemini-flash-latest' not found`. All tests use a mock model, so none could see it; the first real pull request did.
-4. **Verified fix**: `gemini-3.8-flash`, which the Interactions API documentation lists. The next workflow run posted a summary written by that model. Commit: `50825eb`.
+4. **Verified fix**: `gemini-3.8-flash`, which the Interactions API documentation lists. The next workflow run posted a summary written by that model. Commit: `50825eb`. The homework 2 agent now has the same default.
 
 #### B-A4-1 — Planned CSP used an invalid wildcard (2026-12-24)
 

@@ -13,7 +13,7 @@ Sources: Lab 6 slide 20 (spec), slides 26, 27 and 31 (code contracts), slide 33 
 | C1 | Slide 20: `propose_a11y_patch` "generates a unified diff"; slide 31: it "applies modifications directly" | The tool only writes a `.patch` file to `.agent-patches/`; a human runs `git apply` | Keeps the mutating step reviewable; the source tree never changes without a person |
 | C2 | Slide 27 tool key `applyPatch`; slide 20 requires `propose_a11y_patch` | Tool and approval key are both `propose_a11y_patch` | `toolApproval` matches by tool name; a mismatched key silently disables the gate |
 | C3 | Slide 14 `isStepCount(20)`; slides 20/27 `isStepCount(15)` | 15 | Homework spec and rubric say 15 |
-| C4 | Slide 27 model string `anthropic/claude-3-5-sonnet-20241022` | `@ai-sdk/google` with `QA_AGENT_MODEL` (default `gemini-flash-latest`) | Free AI Studio key; the slide's string needs an AI Gateway key and names a retired model |
+| C4 | Slide 27 model string `anthropic/claude-3-5-sonnet-20241022` | `@ai-sdk/google` with `QA_AGENT_MODEL` (default `gemini-3.8-flash`) | Free AI Studio key; the slide's string needs an AI Gateway key and names a retired model |
 | C5 | Slide 14 mentions `@google/genai`; `ToolLoopAgent` belongs to the AI SDK (`ai`) | AI SDK `ai@7` + `@ai-sdk/mcp` client | One SDK for agent loop, MCP tools and approvals |
 | C6 | Slide 31 `page.accessibility.snapshot()` | `locator.ariaSnapshot()` + `@axe-core/playwright` (WCAG 2.2 AA tags) | The accessibility API is gone from Playwright 1.66 types |
 | C7 | Slide 31 accepts any URL | Only `localhost`, `127.0.0.1`, `[::1]` over http(s) | Prevents the tool from being used as an SSRF proxy |
@@ -31,7 +31,7 @@ Sources: Lab 6 slide 20 (spec), slides 26, 27 and 31 (code contracts), slide 33 
 | AC-06 | Error frames | Expected failures return `isError: true`, process keeps running | protocol tests |
 | AC-07 | stdio purity | stdout carries only JSON-RPC; logs on stderr | spawned-process test |
 | AC-08 | Bounded loop | Agent stops at 15 steps even if the model never stops | mock-model test |
-| AC-09 | Human approval | `propose_a11y_patch` never runs without approval; denied → not run; approved → runs once | mock-model tests |
+| AC-09 | Human approval | `propose_a11y_patch` never runs without approval; denied → not executed; approved → runs once | mock-model tests |
 | AC-10 | Governance | AGENTS.md documents tools, permissions, rules | review |
 
 ## 4. Tasks
@@ -56,5 +56,5 @@ Sources: Lab 6 slide 20 (spec), slides 26, 27 and 31 (code contracts), slide 33 
 ## 6. Completion criteria
 
 - `npm run typecheck`, `npm run lint`, `npm test` pass for all workspaces.
-- Every AC has evidence in `VERIFICATION.md` or is `NOT RUN` with a reason.
+- Every AC has evidence in `VERIFICATION.md`.
 - Tests never call a real LLM (mock model from `ai/test`).
